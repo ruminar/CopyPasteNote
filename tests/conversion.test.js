@@ -62,12 +62,13 @@ test('recognizes the official note navigation and rejects direct/reloaded editor
     setData(key, value) { this.values[key] = value; }
   }
   const title = { value: '' };
-  const execute = new Function('window', 'location', 'performance', 'document', 'DataTransfer', 'ClipboardEvent',
+  const execute = new Function('window', 'location', 'performance', 'document', 'DataTransfer', 'ClipboardEvent', 'DOMParser',
     'args', `return (${noteBody.toString()})(...args)`);
   const bridge = (...args) => execute(window, new URL(editorUrl), { getEntriesByType: () => [{ name: initial }] }, {
     querySelectorAll: (selector) => selector.startsWith('div.') ? [editor] : [title],
-    createElement: () => ({ content: { textContent: '本文', querySelector: () => null } }),
-  }, Transfer, class { constructor(_, options) { Object.assign(this, options); } }, args);
+  }, Transfer, class { constructor(_, options) { Object.assign(this, options); } }, class {
+    parseFromString() { return { body: { textContent: '本文', querySelector: () => null } }; }
+  }, args);
   assert.equal(bridge(editorUrl), 'changed');
   initial = 'https://editor.note.com/new';
   title.value = '既存のタイトル';

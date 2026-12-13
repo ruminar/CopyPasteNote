@@ -22,8 +22,9 @@ function render() {
   byId('count').textContent = `${Array.from(value).length.toLocaleString('ja-JP')}文字`;
   try {
     result = value.trim() && value.length <= maxSourceLength ? convertMarkdown(value) : null;
-    preview.innerHTML = result?.html ?? '';
-    for (const link of preview.querySelectorAll('a')) link.removeAttribute('href');
+    const view = new DOMParser().parseFromString(result?.html ?? '', 'text/html').body;
+    for (const link of view.querySelectorAll('a')) link.removeAttribute('href');
+    preview.replaceChildren(...view.childNodes);
     byId('warnings').textContent = value.length > maxSourceLength ? 'この原文は入力上限を超えています。' : (result?.warnings ?? []).join(' ');
   } catch {
     result = null;

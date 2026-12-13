@@ -28,8 +28,7 @@ export function noteBody(expectedUrl, html, plainText) {
   if (html === undefined) return 'ready';
 
   const comparable = (value) => value.replace(/[\s\u200B\uFEFF]/gu, '');
-  const expected = document.createElement('template');
-  expected.innerHTML = html;
+  const expected = new DOMParser().parseFromString(html, 'text/html').body;
   const data = new DataTransfer();
   data.setData('text/html', html);
   data.setData('text/plain', plainText);
@@ -37,7 +36,7 @@ export function noteBody(expectedUrl, html, plainText) {
   editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true, composed: true }));
   if (location.href !== expectedUrl || !editor.isConnected) return 'partial';
   const actual = comparable(editor.textContent);
-  if (actual && actual === comparable(expected.content.textContent)) return 'completed';
-  if (!actual && expected.content.querySelector('hr') && editor.querySelector('hr')) return 'completed';
+  if (actual && actual === comparable(expected.textContent)) return 'completed';
+  if (!actual && expected.querySelector('hr') && editor.querySelector('hr')) return 'completed';
   return editor.textContent || editor.querySelector('hr, pre, blockquote') ? 'partial' : 'rejected';
 }

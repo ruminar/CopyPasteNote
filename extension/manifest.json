@@ -10,6 +10,6 @@
   "background": { "service_worker": "worker.js", "type": "module" },
   "action": { "default_title": "コピペnoteを開く" },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; img-src 'none'; connect-src 'none'; base-uri 'none';"
+    "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self'; connect-src 'none'; base-uri 'none';"
   }
 }

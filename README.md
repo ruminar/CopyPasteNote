@@ -2,12 +2,23 @@
 
 Markdownをnoteの記事編集画面で使える装飾付き本文に変換するブラウザ拡張機能です。
 
-## Edgeで動作を確認する
+## 動作確認版を読み込む
+
+### Edge
 
 1. Edgeの `edge://extensions` を開き、開発者モードを有効にします。
 2. 「展開して読み込み」を選び、ビルド済みの `dist/edge` フォルダを指定します。
-3. ツールバーの拡張機能メニューから「コピペnote」をクリックします。
-4. 原文欄に下の試験文を入れ、「変換結果をコピー」でnoteに手動貼り付けするか、「noteで記事作成」で新規記事への入力を確認します。記事作成にはnoteへのアクセス許可が必要です。
+
+すでに読み込んでいる場合は、必要な原文を控えてから `edge://extensions` のコピペnoteを再読み込みします。
+
+### Firefox 153以降
+
+1. `about:debugging#/runtime/this-firefox` を開きます。
+2. 「一時的なアドオンを読み込む」を選び、`dist/firefox/manifest.json` を指定します。一時アドオンはFirefoxを再起動すると解除されます。
+
+### 共通の確認手順
+
+ツールバーの拡張機能メニューから「コピペnote」を開きます。原文欄に下の試験文を入れ、「変換結果をコピー」でnoteに手動貼り付けするか、「noteで記事作成」で新規記事への入力を確認します。記事作成にはnoteへのアクセス許可が必要です。
 
 ```markdown
 ## 動作確認
@@ -25,9 +36,9 @@ Markdownをnoteの記事編集画面で使える装飾付き本文に変換す�
 
 ## 開発
 
-Node.js 20以上で `npm ci`、`npm run build` を実行すると `dist/edge` に展開済み拡張ができます。`npm test` でビルドとテストを実行します。
+Node.js 20以上で `npm ci`、`npm run build` を実行すると `dist/edge` と `dist/firefox` に展開済み拡張ができます。アイコンは `icons/app.ico` 内のPNGを抽出して同梱します。`npm test` でビルドとテストを実行します。
 
-このビルドはEdge向けの動作確認版です。製品版の変換と転送は自動テスト済みで、Edge上のnote・ChatGPTとの結合試験およびChrome・Firefoxの製品版動作確認は未実施です。先行検証と実装後の確認状況は[検証記録](spec/verification/0.1.0-results.md)を参照してください。
+Edge・Firefox向けの動作確認版です。変換と転送は自動テスト済みです。動作確認版のnote・ChatGPTとの結合試験は未実施です。先行検証と実装後の確認状況は[検証記録](spec/verification/0.1.0-results.md)を参照してください。
 
 ## ライセンス
 
