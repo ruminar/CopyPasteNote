@@ -75,14 +75,16 @@ function citationIconUrl(token) {
 }
 
 function isCitationLabel(line, iconUrl) {
-  const label = /^(?:[^|]+\|[ \t]*)?([a-z0-9 .☆★_-]+)\+[1-9]\d*$/i.exec(line.trim().normalize('NFKC'));
-  if (!label) return false;
-
   const [domain, duplicate] = iconUrl.searchParams.getAll('domain');
   if (duplicate !== undefined) return false;
   const site = safeUrl(domain.includes('://') ? domain.trim() : `https://${domain.trim()}`);
   if (!site?.hostname || site.username || site.password) return false;
   const host = site.hostname.replace(/^www\./, '');
+  const text = line.trim().normalize('NFKC');
+  if (host === 'note.com' && /^note[ \t]*\(ノート\)$/i.test(text)) return true;
+
+  const label = /^(?:[^|]+\|[ \t]*)?([a-z0-9 .☆★_-]+)\+[1-9]\d*$/i.exec(text);
+  if (!label) return false;
   const normalizeName = (name) => name.toLowerCase().replace(/[ .☆★_-]/g, '');
   const name = normalizeName(label[1]);
   return name === normalizeName(host) || name === normalizeName(host.split('.')[0]);

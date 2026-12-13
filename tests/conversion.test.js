@@ -108,6 +108,19 @@ test('drops a matching citation badge label and retains the body immediately aft
   }
 });
 
+test('drops the note citation label without a count only next to its icon', () => {
+  const icon = String.raw`[image]\(https\://www\.google.com/s2/favicons?domain=https\://note.com\\&sz=32)`;
+  const label = 'note（ノート）';
+  assert.deepEqual(convertMarkdown(`記事を読んだ。\n\n${icon}\n\n${label}\n\n\n\n続きの本文。`), {
+    html: '<p>記事を読んだ。</p><p>続きの本文。</p>', plainText: '記事を読んだ。\n\n続きの本文。', warnings: [],
+  });
+  assert.equal(convertMarkdown(`${icon}\nnote (ノート)\n**続きの本文**`).html, '<p><strong>続きの本文</strong></p>');
+  assert.equal(convertMarkdown(`${label}\n\n続きの本文。`).plainText, `${label}\n\n続きの本文。`);
+  assert.equal(convertMarkdown(`${icon.replace('note.com', 'example.org')}\n\n${label}`).plainText, label);
+  assert.equal(convertMarkdown(`${icon}\n\nnote（補足）`).plainText, 'note（補足）');
+  assert.equal(convertMarkdown(`${icon}\n\n${label}に投稿した。`).plainText, `${label}に投稿した。`);
+});
+
 test('retains ambiguous citation-like lines and does not skip intervening body text', () => {
   const icon = '[image](https://www.google.com/s2/favicons?domain=bookwalker.jp&sz=32)';
   const label = '電子書籍ストア | BOOK☆WALKER+2';
