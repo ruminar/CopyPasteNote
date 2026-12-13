@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, getSettings, hostPermission, matchesUrl, normalizeSettings, onlyConversionSettingsChanged, originsFor, passesTrigger,
+import { api, getSettings, hostPermission, matchesUrl, normalizeSettings, onlyCreateNoteButtonChanged, originsFor, passesTrigger,
   settingsKey, validSource } from './settings.js';
 import { chatBridge } from './chat.js';
 import { cancelInactive, converterReady, converterReceived, converterUrl, noteTabClosed, notify, observeNoteNavigation,
@@ -110,15 +110,28 @@ async function copyObserved(message, sender) {
 }
 
 async function applySettings(input) {
-  const settings = normalizeSettings(input);
-  const { settings: previous } = await getSettings();
-  await api.storage.local.set({ [settingsKey]: settings });
-  if (onlyConversionSettingsChanged(previous, settings)) return { ok: true };
+  const submitted = normalizeSettings(input);
+  const { previous, settings } = await guarded(async () => {
+    const { settings: previous } = await getSettings();
+    const settings = { ...submitted, copyTableFormat: previous.copyTableFormat };
+    await api.storage.local.set({ [settingsKey]: settings });
+    return { previous, settings };
+  });
+  if (onlyCreateNoteButtonChanged(previous, settings)) return { ok: true };
   await serialized(cancelInactive);
   const unused = originsFor(previous.targetUrls).filter((origin) => !originsFor(settings.targetUrls).includes(origin));
   if (unused.length) await api.permissions.remove({ origins: unused });
   await guarded(reconcile);
   return { ok: true };
+}
+
+function saveCopyTableFormat(copyTableFormat) {
+  return guarded(async () => {
+    const { settings } = await getSettings();
+    const next = normalizeSettings({ ...settings, copyTableFormat: copyTableFormat ?? '' });
+    await api.storage.local.set({ [settingsKey]: next });
+    return { ok: true };
+  });
 }
 
 async function handle(message, sender) {
@@ -128,6 +141,7 @@ async function handle(message, sender) {
   if (message.type === 'save-settings' && sender.url === optionsUrl) return applySettings(message.settings);
   if (sender.url !== converterUrl) return {};
   switch (message.type) {
+    case 'save-copy-table-format': return saveCopyTableFormat(message.copyTableFormat);
     case 'converter-ready': return serialized(() => converterReady(sender.tab));
     case 'converter-received': return serialized(() => converterReceived(message.id, sender.tab));
     case 'manual-transfer':

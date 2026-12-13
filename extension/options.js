@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, booleanSettings, getSettings, normalizeSettings, onlyConversionSettingsChanged, originsFor, notePermission } from './settings.js';
+import { api, booleanSettings, getSettings, normalizeSettings, onlyCreateNoteButtonChanged, originsFor, notePermission } from './settings.js';
 
 const byId = (id) => document.getElementById(id);
 const status = byId('status');
@@ -27,7 +27,7 @@ async function showPermissions() {
 function formSettings() {
   const values = Object.fromEntries(booleanSettings.map((key) => [key, byId(key).checked]));
   return normalizeSettings({ ...values, targetUrls: byId('targetUrls').value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean),
-    minLength: Number(byId('minLength').value), copyTableFormat: byId('copyTableFormat').value });
+    minLength: Number(byId('minLength').value) });
 }
 
 byId('form').addEventListener('submit', async (event) => {
@@ -38,7 +38,7 @@ byId('form').addEventListener('submit', async (event) => {
     const settings = formSettings();
     const origins = originsFor(settings.targetUrls);
     const needed = settings.previewBeforeTransfer ? origins : [...origins, ...notePermission.origins];
-    const granted = !settings.monitorEnabled || onlyConversionSettingsChanged(savedSettings, settings) ||
+    const granted = !settings.monitorEnabled || onlyCreateNoteButtonChanged(savedSettings, settings) ||
       await api.permissions.request({ origins: needed });
     const reply = await api.runtime.sendMessage({ type: 'save-settings', settings });
     if (!reply?.ok) throw new Error(reply?.error ?? '設定を適用できませんでした。');
@@ -83,7 +83,6 @@ savedSettings = loaded.settings;
 for (const key of booleanSettings) byId(key).checked = loaded.settings[key];
 byId('targetUrls').value = loaded.settings.targetUrls.join('\n');
 byId('minLength').value = loaded.settings.minLength;
-byId('copyTableFormat').value = loaded.settings.copyTableFormat;
 if (loaded.invalid) status.textContent = '保存された設定を読み込めません。内容を確認して再度適用してください。';
 syncControls();
 byId('save').disabled = false;

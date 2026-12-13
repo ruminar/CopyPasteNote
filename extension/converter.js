@@ -7,12 +7,14 @@ const source = byId('source');
 const status = byId('status');
 const preview = byId('preview');
 const copy = byId('copy');
+const tableFormat = byId('copyTableFormat');
 const send = byId('send');
 let timer;
 let latestSource;
 let result;
 let copyTableFormat = defaults.copyTableFormat;
 let settingsRequest = 0;
+let formatSaveRequest = 0;
 let receivedId;
 let receiving = false;
 
@@ -79,6 +81,25 @@ copy.addEventListener('click', async () => {
   }
 });
 
+function applyTableFormat(format) {
+  if (copyTableFormat === format) return;
+  copyTableFormat = format;
+  latestSource = undefined;
+  render();
+}
+
+tableFormat.addEventListener('change', async () => {
+  const format = tableFormat.value;
+  const request = ++formatSaveRequest;
+  applyTableFormat(format);
+  try {
+    const reply = await api.runtime.sendMessage({ type: 'save-copy-table-format', copyTableFormat: format });
+    if (!reply?.ok) throw new Error();
+  } catch {
+    if (request === formatSaveRequest) status.textContent = '次に開く画面の表形式を保存できませんでした。';
+  }
+});
+
 send.addEventListener('click', async () => {
   if (send.hidden || !render()?.html) return;
   const original = source.value;
@@ -118,13 +139,14 @@ async function receive() {
 
 async function syncConversionSettings() {
   const request = ++settingsRequest;
-  const { settings } = await getSettings();
+  const { settings, invalid } = await getSettings().catch(() => ({ settings: defaults, invalid: true }));
   if (request !== settingsRequest) return;
   send.hidden = !settings.showCreateNoteButton;
-  if (copyTableFormat !== settings.copyTableFormat) {
-    copyTableFormat = settings.copyTableFormat;
-    latestSource = undefined;
-    render();
+  if (tableFormat.disabled) {
+    tableFormat.value = settings.copyTableFormat;
+    applyTableFormat(settings.copyTableFormat);
+    tableFormat.disabled = false;
+    if (invalid) status.textContent = '保存した表形式を読み込めませんでした。';
   }
 }
 

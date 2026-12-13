@@ -21,6 +21,8 @@ textarea, .preview { width: 100%; border: 1px solid var(--line); border-radius: 
 .preview table { border-collapse: collapse; }
 .preview th, .preview td { border: 1px solid var(--line); padding: 4px 9px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.table-format { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.table-format select { background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
 button, .button { display: inline-block; background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font: inherit; text-decoration: none; cursor: pointer; }
 button.primary { background: var(--accent); color: white; border-color: var(--accent); }
 button[hidden] { display: none; }
@@ -28,7 +30,6 @@ button:disabled { opacity: .5; cursor: default; }
 footer { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; min-height: 1.4rem; font-size: .88rem; }
 .options { max-width: 820px; }
 .options header { flex-wrap: wrap; column-gap: 12px; }
-.options select { background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font: inherit; }
 .version { font-size: .88rem; white-space: nowrap; }
 fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; padding: 16px; }
 fieldset:disabled { opacity: .65; }
@@ -40,6 +41,6 @@ fieldset textarea { display: block; margin-top: 5px; resize: vertical; }
   .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
 }
 @media (pointer: coarse) {
-  button, .button { min-height: 44px; }
+  button, .button, .table-format select { min-height: 44px; }
   .check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 }

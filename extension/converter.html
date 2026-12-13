@@ -12,7 +12,16 @@
     <section class="pane"><label for="source">Markdown原文</label><textarea id="source" placeholder="Markdownを貼り付け" spellcheck="false" autofocus></textarea>
       <div class="actions"><button id="paste">貼り付け</button><button id="clear">クリア</button></div></section>
     <section class="pane"><h2 id="preview-label">変換結果</h2><div id="preview" class="preview" role="region" aria-labelledby="preview-label" tabindex="0"></div>
-      <div class="actions"><button id="copy" disabled>変換結果をコピー</button><button class="primary" id="send" disabled hidden>noteで記事作成</button></div></section>
+      <div class="actions">
+        <label class="table-format" for="copyTableFormat">表形式
+          <select id="copyTableFormat" disabled>
+            <option value="code-block">コードブロック</option>
+            <option value="html-table">HTMLテーブル</option>
+          </select>
+        </label>
+        <button id="copy" disabled>変換結果をコピー</button>
+        <button class="primary" id="send" disabled hidden>noteで記事作成</button>
+      </div></section>
   </div>
   <footer><span id="count">0文字</span><span id="status" role="status"></span><span id="warnings"></span></footer>
 </main>

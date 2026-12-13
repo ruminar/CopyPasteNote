@@ -135,8 +135,12 @@ test('changing only conversion settings keeps the copy watcher registered', asyn
   await send('save-settings', options, { settings });
   const registered = registration;
   assert.ok(registered?.length);
-  const updated = { ...settings, showCreateNoteButton: false, copyTableFormat: 'html-table' };
-  assert.equal((await send('save-settings', options, { settings: updated })).ok, true);
+  const [formatSaved, optionsSaved] = await Promise.all([
+    send('save-copy-table-format', converter, { copyTableFormat: 'html-table' }),
+    send('save-settings', options, { settings: { ...settings, showCreateNoteButton: false, copyTableFormat: 'code-block' } }),
+  ]);
+  assert.equal(formatSaved.ok, true);
+  assert.equal(optionsSaved.ok, true);
   assert.equal(registration, registered);
   assert.equal((await chrome.storage.local.get('settings')).settings.showCreateNoteButton, false);
   assert.equal((await chrome.storage.local.get('settings')).settings.copyTableFormat, 'html-table');
@@ -200,7 +204,8 @@ test('keeps code-block tables and cleans links and citation badges in both note 
   const original = `${table}\n\n${badge}\n[資料](https://example.org/p?utm_source=chatgpt.com&keep=1#part)\n\n本文${citation}${citation}[cite: 1]。`;
   const html = `<pre><code>${table}</code></pre><p><a href="https://example.org/p?keep=1#part">資料</a></p><p>本文。</p><p>${articleUrl}</p>`;
   const plain = `${table}\n\n資料\n\n本文。\n${articleUrl}`;
-  await send('save-settings', options, { settings: { ...settings, copyTableFormat: 'html-table' } });
+  await send('save-settings', options, { settings });
+  assert.equal((await send('save-copy-table-format', converter, { copyTableFormat: 'html-table' })).ok, true);
   const before = inserts.length;
 
   await send('manual-transfer', converter, { original });

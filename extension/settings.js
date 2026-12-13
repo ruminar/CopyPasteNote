@@ -39,8 +39,8 @@ export function normalizeSettings(input = {}) {
   return settings;
 }
 
-export function onlyConversionSettingsChanged(previous, next) {
-  return (previous.showCreateNoteButton !== next.showCreateNoteButton || previous.copyTableFormat !== next.copyTableFormat) &&
+export function onlyCreateNoteButtonChanged(previous, next) {
+  return previous.showCreateNoteButton !== next.showCreateNoteButton &&
     booleanSettings.every((key) => key === 'showCreateNoteButton' || previous[key] === next[key]) &&
     previous.minLength === next.minLength && previous.targetUrls.length === next.targetUrls.length &&
     previous.targetUrls.every((url, index) => url === next.targetUrls[index]);
