@@ -56,6 +56,30 @@ test('escapes raw HTML, blocks media and executable links, and preserves readabl
   assert.equal(warnings.length, 3);
 });
 
+test('removes only the matching ChatGPT query parameters and preserves raw encoding, order, and fragments', () => {
+  const raw = 'https://example.org/path?x=a%20b&utm_source=chatgpt.com&x=z%7e&utm_medium=email&utm_source=other&flag&utm_source=chatgpt%2Ecom#part%20two';
+  const kept = 'https://example.org/path?x=a%20b&amp;x=z%7e&amp;utm_medium=email&amp;utm_source=other&amp;flag#part%20two';
+  assert.deepEqual(convertMarkdown(`[資料](${raw})`), { html: `<p><a href="${kept}">資料</a></p>`, plainText: '資料', warnings: [] });
+
+  const other = 'https://example.org/path?utm_source=chatgpt.com.evil&UTM_SOURCE=chatgpt.com&q=utm_source%3Dchatgpt.com';
+  assert.match(convertMarkdown(`[資料](${other})`).html, /utm_source=chatgpt\.com\.evil&amp;UTM_SOURCE=chatgpt\.com&amp;q=utm_source%3Dchatgpt\.com/);
+  const adjacent = convertMarkdown('[資料](https://example.org/path?utm_source=chatgpt.com&&?utm_source=chatgpt.com&&last=1&)');
+  assert.match(adjacent.html, /href="https:\/\/example.org\/path\?\?utm_source=chatgpt\.com&amp;last=1"/);
+});
+
+test('updates URL labels and plain text while retaining link text formatting and URL fragments', () => {
+  const raw = 'https://example.org/p?utm_source=chatgpt.com&keep=ok#utm_source=chatgpt.com';
+  const expected = 'https://example.org/p?keep=ok#utm_source=chatgpt.com';
+  assert.equal(convertMarkdown(`<${raw}>`).plainText, expected);
+  assert.equal(convertMarkdown(`[**${raw}**](${raw})`).html, `<p><a href="${expected}"><strong>${expected}</strong></a></p>`);
+  assert.equal(convertMarkdown(`[${raw.replace('&', '&amp;')}](${raw.replace('&', '&amp;')})`).plainText, expected);
+
+  assert.deepEqual(convertMarkdown('<https://example.org/p?%75tm_source=chatgpt.com#h>'), {
+    html: '<p><a href="https://example.org/p#h">https://example.org/p#h</a></p>', plainText: 'https://example.org/p#h', warnings: [],
+  });
+  assert.equal(convertMarkdown('www.example.org/p?utm_source=chatgpt.com').plainText, 'www.example.org/p');
+});
+
 test('matches configured paths and counts Unicode code points without changing the source', () => {
   const settings = normalizeSettings({ monitorEnabled: true, targetUrls: ['https://chatgpt.com/c/one?x=1', 'https://example.org/posts/*', 'https://chatgpt.com/c/one'], minLength: 3 });
   assert.equal(settings.targetUrls.length, 2);

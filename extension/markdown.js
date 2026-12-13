@@ -8,7 +8,26 @@ const escape = (input) => String(input).replace(/[&<>"']/g, (symbol) => ({
 function safeUrl(value) {
   if (!URL.canParse(value)) return null;
   const url = new URL(value);
-  return ['http:', 'https:', 'mailto:'].includes(url.protocol) ? url.href : null;
+  return ['http:', 'https:', 'mailto:'].includes(url.protocol) ? url : null;
+}
+
+function removeChatGptSource(url) {
+  if (!url.searchParams.getAll('utm_source').includes('chatgpt.com')) return false;
+  // Keep the original encoding and order of parameters that stay in the URL.
+  const remaining = url.search.slice(1).split('&').filter((part) =>
+    part && new URLSearchParams(`?${part}`).get('utm_source') !== 'chatgpt.com');
+  url.search = remaining.length ? `?${remaining.join('&')}` : '';
+  return true;
+}
+
+function updateUrlLabel(label, originalHref, url) {
+  const candidate = /^www\./i.test(label.plain) ? `${url.protocol}//${label.plain}` : label.plain;
+  if (!URL.canParse(candidate) || new URL(candidate).href !== originalHref) return label;
+  const fragment = label.plain.indexOf('#');
+  const plain = label.plain.slice(0, label.plain.indexOf('?')) + url.search + (fragment < 0 ? '' : label.plain.slice(fragment));
+  const previous = escape(label.plain);
+  const escaped = escape(plain);
+  return { plain, html: label.html.includes(previous) ? label.html.replace(previous, () => escaped) : escaped };
 }
 
 const asText = (plain) => ({ plain, html: escape(plain) });
@@ -44,8 +63,12 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
       case 'text': return token.tokens ? children() : asText(textEntities(token.text));
       case 'link': {
         const label = token.tokens ? children() : asText(token.text);
-        const url = safeUrl(token.href);
-        if (url) return { html: `<a href="${escape(url)}">${label.html}</a>`, plain: label.plain };
+        const url = safeUrl(token.autolink ? token.href : textEntities(token.href));
+        if (url) {
+          const originalHref = url.href;
+          const display = removeChatGptSource(url) ? updateUrlLabel(label, originalHref, url) : label;
+          return { html: `<a href="${escape(url.href)}">${display.html}</a>`, plain: display.plain };
+        }
         warnings.add('相対リンクや許可されていないリンクを文字列で残しました。');
         return asText(`${label.plain} (${token.href})`);
       }

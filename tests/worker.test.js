@@ -192,21 +192,23 @@ test('uses the page execution world for the Firefox clipboard event in the verif
   }
 });
 
-test('uses code blocks for both note transfer paths when copies use HTML tables', async () => {
+test('keeps code-block tables and removes matching link tracking in both note transfer paths', async () => {
   const table = '| Name | Value |\n| --- | --- |\n| A | 1 |';
-  const html = `<pre><code>${table}</code></pre>`;
+  const original = `${table}\n\n[資料](https://example.org/p?utm_source=chatgpt.com&keep=1#part)`;
+  const html = `<pre><code>${table}</code></pre><p><a href="https://example.org/p?keep=1#part">資料</a></p>`;
+  const plain = `${table}\n\n資料`;
   await send('save-settings', options, { settings: { ...settings, copyTableFormat: 'html-table' } });
   const before = inserts.length;
 
-  await send('manual-transfer', converter, { original: table });
+  await send('manual-transfer', converter, { original });
   navigate(tabs.get((await state()).noteTab), editUrl);
   for (let index = 0; await state() && index < 12; index++) await setTimeout(85);
   assert.equal(await state(), undefined);
 
-  await send('copy-observed', source, { kind: 'copy', timestamp: 100, shift: true, original: table });
+  await send('copy-observed', source, { kind: 'copy', timestamp: 100, shift: true, original });
   navigate(tabs.get((await state()).noteTab), editUrl);
   for (let index = 0; await state() && index < 12; index++) await setTimeout(85);
   assert.equal(await state(), undefined);
 
-  assert.deepEqual(inserts.slice(before).map(({ args }) => args.slice(1)), [[html, table], [html, table]]);
+  assert.deepEqual(inserts.slice(before).map(({ args }) => args.slice(1)), [[html, plain], [html, plain]]);
 });

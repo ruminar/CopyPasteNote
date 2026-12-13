@@ -6,6 +6,8 @@ import { setImmediate } from 'node:timers/promises';
 test('updates the preview and clipboard output for a table without changing the original', async () => {
   const elements = new Map();
   const table = '| Name | Value |\n| --- | --- |\n| A | 1 |';
+  const original = `${table}\n\n<https://example.org/p?utm_source=chatgpt.com&keep=1>`;
+  const link = '<p><a href="https://example.org/p?keep=1">https://example.org/p?keep=1</a></p>';
   let settingChanged;
   let settings = {};
   let clipboard;
@@ -40,18 +42,18 @@ test('updates the preview and clipboard output for a table without changing the 
 
   await import('../dist/edge/converter.js');
   await setImmediate();
-  elements.get('source').value = table;
+  elements.get('source').value = original;
   const copy = elements.get('copy').handlers.get('click');
   await copy();
-  assert.equal(elements.get('preview').html, `<pre><code>${table}</code></pre>`);
+  assert.equal(elements.get('preview').html, `<pre><code>${table}</code></pre>${link}`);
   assert.equal(await clipboard['text/html'].text(), elements.get('preview').html);
 
   settings = { copyTableFormat: 'html-table' };
   settingChanged({ settings: { newValue: settings } }, 'local');
   await setImmediate();
-  assert.equal(elements.get('source').value, table);
+  assert.equal(elements.get('source').value, original);
   assert.match(elements.get('preview').html, /<table>/);
   await copy();
   assert.equal(await clipboard['text/html'].text(), elements.get('preview').html);
-  assert.equal(await clipboard['text/plain'].text(), table);
+  assert.equal(await clipboard['text/plain'].text(), `${table}\n\nhttps://example.org/p?keep=1`);
 });

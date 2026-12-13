@@ -19,6 +19,7 @@
 
 ### 変更
 
+- Markdown変換時に、リンクURLと同じURLの表示文字列から `utm_source=chatgpt.com` を取り除くようにした。
 - Edge・Firefoxの拡張機能アイコンに `icons/app.ico` の画像を使用。
 - 原文欄と変換結果がウィンドウの使用可能な幅と高さに合わせて伸縮するように変更。
 - プロジェクトのライセンスを MIT から GNU General Public License バージョン3のみ（`GPL-3.0-only`）に変更。
