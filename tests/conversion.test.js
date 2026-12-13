@@ -108,6 +108,24 @@ test('drops a matching citation badge label and retains the body immediately aft
   }
 });
 
+test('drops a counted citation label with a Katakana name while keeping the table and following body', () => {
+  const table = '| 名前 | 備考 |\n| --- | --- |\n| 候補A | 一致なし |\n| 候補B | 一致なし |';
+  const icon = String.raw`[image]\(https\://www\.google.com/s2/favicons?domain=https\://mamagirl.jp\\&sz=32)`;
+  const label = 'mamagirl ママガール+3';
+  const source = `${table}\n\n${icon}\n\n${label}\n**続きの本文**`;
+  assert.deepEqual(convertMarkdown(source), {
+    html: `<pre><code>${table}</code></pre><p><strong>続きの本文</strong></p>`,
+    plainText: `${table}\n\n続きの本文`, warnings: [],
+  });
+  const htmlTable = convertMarkdown(source, { tableFormat: 'html-table' });
+  assert.equal(htmlTable.html, '<table><thead><tr><th>名前</th><th>備考</th></tr></thead>' +
+    '<tbody><tr><td>候補A</td><td>一致なし</td></tr><tr><td>候補B</td><td>一致なし</td></tr></tbody></table><p><strong>続きの本文</strong></p>');
+  assert.equal(htmlTable.plainText, `${table}\n\n続きの本文`);
+  assert.equal(convertMarkdown(`${icon.replace('mamagirl.jp', 'example.org')}\n\n${label}`).plainText, label);
+  assert.equal(convertMarkdown(`${icon}\n\n${label}を参照した。`).plainText, `${label}を参照した。`);
+  assert.equal(convertMarkdown(`${icon}\n\nmamagirl ママガール`).plainText, 'mamagirl ママガール');
+});
+
 test('drops the note citation label without a count only next to its icon', () => {
   const icon = String.raw`[image]\(https\://www\.google.com/s2/favicons?domain=https\://note.com\\&sz=32)`;
   const label = 'note（ノート）';
@@ -119,6 +137,35 @@ test('drops the note citation label without a count only next to its icon', () =
   assert.equal(convertMarkdown(`${icon.replace('note.com', 'example.org')}\n\n${label}`).plainText, label);
   assert.equal(convertMarkdown(`${icon}\n\nnote（補足）`).plainText, 'note（補足）');
   assert.equal(convertMarkdown(`${icon}\n\n${label}に投稿した。`).plainText, `${label}に投稿した。`);
+});
+
+test('places note citation URLs in separate paragraphs after the body and preserves their order and count', () => {
+  const href = 'https://note.com/example/n/n123?keep=1&utm_source=chatgpt.com&flag#part';
+  const clean = 'https://note.com/example/n/n123?keep=1&flag#part';
+  const normal = `[note（ノート）](${href})`;
+  const escaped = String.raw`[note（ノート）]\(https\://note.com/example/n/n123?keep=1\\&utm_source=chatgpt.com\\&flag\#part)`;
+  const last = '[note（ノート）](https://note.com/example/n/n456?utm_source=chatgpt.com)';
+  const lastUrl = 'https://note.com/example/n/n456';
+  for (const badge of [normal, escaped]) {
+    assert.deepEqual(convertMarkdown(`**引用のある本文**${badge}${badge}。続き${last}。\n\n次の段落。`), {
+      html: `<p><strong>引用のある本文</strong>。続き。</p><p>${clean.replace('&', '&amp;')}</p><p>${clean.replace('&', '&amp;')}</p><p>${lastUrl}</p><p>次の段落。</p>`,
+      plainText: `引用のある本文。続き。\n${clean}\n${clean}\n${lastUrl}\n\n次の段落。`, warnings: [],
+    });
+  }
+  assert.equal(convertMarkdown(last).html, `<p>${lastUrl}</p>`);
+});
+
+test('retains ordinary links and literal examples of note citations', () => {
+  const href = 'https://note.com/example/n/n123';
+  const tracked = `${href}?utm_source=chatgpt.com`;
+  assert.equal(convertMarkdown(`[note（ノート）](${href})`).html, `<p><a href="${href}">note（ノート）</a></p>`);
+  assert.equal(convertMarkdown(`[記事の見出し](${tracked})`).html, `<p><a href="${href}">記事の見出し</a></p>`);
+  assert.equal(convertMarkdown(`[note（ノート）](${tracked.replace('note.com', 'example.org')})`).html,
+    '<p><a href="https://example.org/example/n/n123">note（ノート）</a></p>');
+  const literal = `[note（ノート）](${tracked})`;
+  for (const source of [`\`${literal}\``, `\`\`\`markdown\n${literal}\n\`\`\``]) {
+    assert.equal(convertMarkdown(source).plainText, literal);
+  }
 });
 
 test('retains ambiguous citation-like lines and does not skip intervening body text', () => {

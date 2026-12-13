@@ -50,19 +50,36 @@ function textEntities(value) {
   });
 }
 
+function isNoteBadgeName(text) {
+  return /^note[ \t]*\(ノート\)$/i.test(text.trim().normalize('NFKC'));
+}
+
+function noteCitationUrl(label, href) {
+  if (!isNoteBadgeName(label)) return null;
+  const url = safeUrl(textEntities(href));
+  if (url?.origin !== 'https://note.com' || url.username || url.password ||
+      !/^\/[^/]+\/n\/n[a-z0-9]+\/?$/i.test(url.pathname) ||
+      !url.searchParams.getAll('utm_source').includes('chatgpt.com')) return null;
+  return url;
+}
+
 const parser = new Marked({
   gfm: true,
   breaks: false,
   extensions: [{
-    name: 'citationIcon',
+    name: 'escapedCitation',
     level: 'inline',
-    start(source) { return source.search(/!?\\?\[image\\?\]\\\(/); },
+    start(source) { return source.search(/!?\\?\[(?:image|note[ \t]*[（(]ノート[）)])\\?\]\\\(/i); },
     tokenizer(source) {
-      const match = /^!?\\?\[image\\?\]\\\(([^()\s]+?)\\?\)/.exec(source);
+      const match = /^(!?)\\?\[(image|note[ \t]*[（(]ノート[）)])\\?\]\\\(([^()\s]+?)\\?\)/i.exec(source);
       if (!match) return;
-      const href = textEntities(match[1].replace(/\\+(?=[.:/?&=])/g, ''));
-      const url = safeUrl(href);
-      if (isCitationIconUrl(url)) return { type: 'citationIcon', raw: match[0], url };
+      const [raw, image, label, destination] = match;
+      const href = destination.replace(/\\+(?=[.:/?&=#])/g, '');
+      if (label === 'image') {
+        const url = safeUrl(textEntities(href));
+        if (isCitationIconUrl(url)) return { type: 'citationIcon', raw, url };
+      }
+      if (!image && noteCitationUrl(label, href)) return { type: 'link', raw, text: label, href };
     },
   }],
 });
@@ -80,13 +97,18 @@ function isCitationLabel(line, iconUrl) {
   const site = safeUrl(domain.includes('://') ? domain.trim() : `https://${domain.trim()}`);
   if (!site?.hostname || site.username || site.password) return false;
   const host = site.hostname.replace(/^www\./, '');
-  const text = line.trim().normalize('NFKC');
-  if (host === 'note.com' && /^note[ \t]*\(ノート\)$/i.test(text)) return true;
+  if (host === 'note.com' && isNoteBadgeName(line)) return true;
 
-  const label = /^(?:[^|]+\|[ \t]*)?([a-z0-9 .☆★_-]+)\+[1-9]\d*$/i.exec(text);
+  const text = line.trim().normalize('NFKC');
+  const label = /^(?:[^|]+\|)?([^|]+)\+[1-9]\d*$/.exec(text);
   if (!label) return false;
+
+  const nameParts = label[1].trim().split(/[ \t]+/);
+  if (nameParts.length > 1 && /^[ァ-ヺー・]+$/.test(nameParts.at(-1))) nameParts.pop();
+  const siteName = nameParts.join(' ');
+  if (!/^[a-z0-9 .☆★_-]+$/i.test(siteName)) return false;
   const normalizeName = (name) => name.toLowerCase().replace(/[ .☆★_-]/g, '');
-  const name = normalizeName(label[1]);
+  const name = normalizeName(siteName);
   return name === normalizeName(host) || name === normalizeName(host.split('.')[0]);
 }
 
@@ -148,6 +170,7 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
 
   function renderParagraph(tokens, iconUrl) {
     const values = [];
+    const citations = [];
     let index = 0;
     while (index < tokens.length) {
       const label = iconUrl && citationLabelAt(tokens, index, iconUrl);
@@ -164,10 +187,19 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
 
       const token = tokens[index++];
       iconUrl = citationIconUrl(token);
-      if (!iconUrl) values.push(inline(token));
+      if (iconUrl) continue;
+
+      const citation = token.type === 'link' && noteCitationUrl(token.text, token.href);
+      if (citation) {
+        removeChatGptSource(citation);
+        citations.push(wrap('p', asText(citation.href)));
+      } else {
+        values.push(inline(token));
+      }
     }
-    const content = combine(values);
-    return { content: content.html.trim() ? wrap('p', content) : asText(''), iconUrl };
+    const body = combine(values);
+    const paragraphs = body.html.trim() ? [wrap('p', body), ...citations] : citations;
+    return { content: combine(paragraphs, '\n'), iconUrl };
   }
 
   function blocks(tokens) {
