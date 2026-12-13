@@ -7,6 +7,7 @@ export const transferKey = 'transfer';
 export const converterUrl = api.runtime.getURL('converter.html');
 const heartbeatAlarm = 'transfer-deadline';
 const failureAlarm = 'handoff-deadline';
+const inputResultTimeout = 5000;
 let queue = Promise.resolve();
 let timer;
 
@@ -55,6 +56,7 @@ export async function openConverter(windowId) {
 }
 
 async function handoff(transfer, reason) {
+  clearTimeout(timer);
   const pending = { ...transfer, state: 'handoff', reason, converterTab: null };
   await save(pending);
   await api.alarms.clear(heartbeatAlarm);
@@ -148,9 +150,9 @@ export async function cancelInactive() {
   }
 }
 
-export function schedule() {
+export function schedule(delay = 300) {
   clearTimeout(timer);
-  timer = setTimeout(() => void serialized(pollTransfer).catch(() => {}), 300);
+  timer = setTimeout(() => void serialized(pollTransfer).catch(() => {}), delay);
 }
 
 export async function observeNoteNavigation(tabId, url) {
@@ -177,8 +179,10 @@ export async function noteTabClosed(tabId) {
 async function pollTransfer() {
   const transfer = await currentTransfer();
   if (!transfer) return;
-  if (transfer.state === 'inserting' && transfer.deadline <= Date.now()) {
-    await handoff(transfer, '入力結果を確認できませんでした。二重貼り付けを避けるため、noteの本文を確認してください。');
+  if (transfer.state === 'inserting') {
+    const remaining = (transfer.inputResultDeadline ?? transfer.deadline) - Date.now();
+    if (remaining > 0) schedule(remaining);
+    else await handoff(transfer, '入力結果を確認できませんでした。二重貼り付けを避けるため、noteの本文を確認してください。');
     return;
   }
   if (transfer.state !== 'waiting') return;
@@ -190,8 +194,22 @@ async function pollTransfer() {
     await handoff(transfer, '時間内にnoteの本文欄を確認できませんでした。変換結果を手動で貼り付けてください。');
     return;
   }
-  if (noteDestination(tab.url) !== 'editor' || tab.pendingUrl) { schedule(); return; }
-  const [probe] = await api.scripting.executeScript({ target: { tabId: tab.id }, func: noteBody, args: [tab.url] }).catch(() => []);
+  if (transfer.editorUrl && transfer.editorUrl !== tab.url) {
+    await handoff(transfer, '転送先が変わりました。変換結果を手動で貼り付けてください。');
+    return;
+  }
+  if (noteDestination(tab.url) !== 'editor' || (tab.pendingUrl && tab.pendingUrl !== tab.url)) { schedule(); return; }
+  const [probe] = await api.scripting.executeScript({ target: { tabId: tab.id }, injectImmediately: true,
+    func: noteBody, args: [tab.url] }).catch(() => []);
+  if (probe?.documentId && transfer.editorDocumentId && transfer.editorDocumentId !== probe.documentId) {
+    await handoff(transfer, '転送先が再読み込みされました。変換結果を手動で貼り付けてください。');
+    return;
+  }
+  if (probe?.documentId && !transfer.editorDocumentId && ['ready', 'waiting'].includes(probe.result)) {
+    transfer.editorDocumentId = probe.documentId;
+    transfer.editorUrl = tab.url;
+    await save(transfer);
+  }
   if (!probe?.result || probe.result === 'waiting') { schedule(); return; }
   if (probe.result !== 'ready' || !probe.documentId) {
     await handoff(transfer, '新規記事の空の本文欄を確認できませんでした。変換結果を手動で貼り付けてください。');
@@ -200,6 +218,7 @@ async function pollTransfer() {
   const { html, plainText } = convertMarkdown(transfer.original);
   if (!await enabled(transfer)) { await cancelInactive(); return; }
   transfer.state = 'inserting';
+  transfer.inputResultDeadline = Date.now() + inputResultTimeout;
   await save(transfer);
   if (!await enabled(transfer)) {
     transfer.state = 'waiting';
@@ -207,7 +226,12 @@ async function pollTransfer() {
     await cancelInactive();
     return;
   }
-  void api.scripting.executeScript({ target: { tabId: tab.id, documentIds: [probe.documentId] }, func: noteBody,
+  if (transfer.deadline <= Date.now()) {
+    await handoff(transfer, '時間内にnoteの本文欄を確認できませんでした。変換結果を手動で貼り付けてください。');
+    return;
+  }
+  schedule(inputResultTimeout);
+  void api.scripting.executeScript({ target: { tabId: tab.id, documentIds: [transfer.editorDocumentId] }, injectImmediately: true, func: noteBody,
     args: [tab.url, html, plainText] }).then(([result]) => result?.result, () => null)
     .then((result) => serialized(() => finish(transfer.id, result))).catch(() => {});
 }
@@ -216,6 +240,12 @@ async function finish(id, result) {
   const transfer = await currentTransfer();
   if (transfer?.id !== id || transfer.state !== 'inserting') return;
   if (result === 'completed') { await clearTransfer(); return; }
+  if (result === 'waiting' && !transfer.interrupted) {
+    transfer.state = 'waiting';
+    await save(transfer);
+    schedule();
+    return;
+  }
   const uncertain = transfer.interrupted || result === 'partial' || !result;
   await handoff(transfer, uncertain
     ? '本文が一部入力された可能性があります。貼り付ける前にnoteの本文を確認してください。'

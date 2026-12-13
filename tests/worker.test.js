@@ -15,6 +15,8 @@ const created = [];
 const targeted = [];
 let registration;
 let copiedAnswer = null;
+let noteReady = true;
+let noteDocumentId = 'new-note';
 
 function event() {
   const listeners = [];
@@ -58,7 +60,7 @@ const chrome = globalThis.chrome = {
       if (files) targeted.push([target.tabId, files[0]]);
       if (func?.name === 'chatBridge') return [{ result: args[0] === 'claim' ? copiedAnswer : true }];
       if (func?.name === 'noteBody') {
-        if (args.length === 1) return [{ result: 'ready', documentId: 'new-note' }];
+        if (args.length === 1) return [{ result: noteReady ? 'ready' : 'waiting', documentId: noteDocumentId }];
         inserts.push({ target, args });
         return [{ result: 'completed' }];
       }
@@ -136,4 +138,39 @@ test('changing only the create-note button keeps the copy watcher registered', a
   assert.equal((await send('save-settings', options, { settings: { ...settings, showCreateNoteButton: false } })).ok, true);
   assert.equal(registration, registered);
   assert.equal((await chrome.storage.local.get('settings')).settings.showCreateNoteButton, false);
+});
+
+test('waits for the header on the first editor document and rejects a replacement', async () => {
+  const initialCount = inserts.length;
+  noteReady = false;
+  try {
+    await send('manual-transfer', converter, { original: 'ヘッダー待ちの試験文' });
+    const note = tabs.get((await state()).noteTab);
+    note.pendingUrl = editUrl;
+    navigate(note, editUrl);
+    for (let index = 0; !(await state()).editorDocumentId && index < 15; index++) await setTimeout(60);
+    assert.equal((await state()).editorDocumentId, 'new-note');
+    assert.equal(inserts.length, initialCount);
+    noteReady = true;
+    for (let index = 0; await state() && index < 15; index++) await setTimeout(60);
+    assert.equal(await state(), undefined);
+    assert.equal(inserts.length, initialCount + 1);
+
+    noteReady = false;
+    await send('manual-transfer', converter, { original: '同じURLでの再読み込みの試験文' });
+    navigate(tabs.get((await state()).noteTab), editUrl);
+    for (let index = 0; !(await state()).editorDocumentId && index < 15; index++) await setTimeout(60);
+    assert.equal((await state()).editorDocumentId, 'new-note');
+    noteDocumentId = 'replacement-note';
+    noteReady = true;
+    for (let index = 0; (await state()).state !== 'handoff' && index < 15; index++) await setTimeout(60);
+    const reply = await send('converter-ready', converter);
+    assert.match(reply.reason, /再読み込み/);
+    assert.equal(reply.original, '同じURLでの再読み込みの試験文');
+    assert.equal(inserts.length, initialCount + 1);
+    await send('converter-received', converter, { id: reply.id });
+  } finally {
+    noteReady = true;
+    noteDocumentId = 'new-note';
+  }
 });

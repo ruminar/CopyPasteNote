@@ -49,40 +49,72 @@ test('matches configured paths and counts Unicode code points without changing t
   assert.ok(!passesTrigger('あ🙂', true, settings) && !passesTrigger('あ🙂い', null, settings));
 });
 
-test('recognizes the official note navigation and rejects direct/reloaded editors and occupied drafts', () => {
+test('waits for the note header and observes deferred paste without accepting direct or occupied editors', async () => {
   const editorUrl = 'https://editor.note.com/notes/n123abc/edit/';
   assert.equal(noteDestination('https://note.com/login?redirectPath=%2Fnotes%2Fnew'), 'login');
   assert.equal(noteDestination('https://note.com/login?redirectPath=%2Fother'), 'other');
   assert.equal(noteDestination(editorUrl), 'editor');
+  assert.equal(noteDestination(editorUrl.slice(0, -1)), 'editor');
   const window = {};
   window.top = window;
   let initial = editorUrl;
   let bodyText = '';
   let input;
+  let headerVisible = false;
+  let headerVisibleAfterFocus = true;
+  let onMutation;
+  let pasteCount = 0;
+  const visibleElement = { getClientRects: () => [{}], closest: () => null };
   const editor = {
+    ...visibleElement,
     get textContent() { return bodyText; },
-    querySelector: () => null, children: [], isConnected: true, focus() {},
-    dispatchEvent(event) { input = event.clipboardData.values; bodyText = '本文'; },
+    querySelector: () => null, children: [], isConnected: true, isContentEditable: true,
+    focus() { document.activeElement = editor; headerVisible = headerVisibleAfterFocus; },
+    dispatchEvent(event) {
+      pasteCount++;
+      input = event.clipboardData.values;
+      queueMicrotask(() => { bodyText = '本文'; onMutation(); });
+    },
   };
   class Transfer {
     values = {};
     setData(key, value) { this.values[key] = value; }
   }
-  const title = { value: '' };
+  const title = { ...visibleElement, value: '' };
+  const saveButton = { ...visibleElement, textContent: '下書き保存', getAttribute: () => null,
+    getClientRects: () => headerVisible ? [{}] : [] };
+  const document = { querySelectorAll: (selector) => {
+    if (selector.startsWith('div.')) return [editor];
+    if (selector.startsWith('textarea')) return [title];
+    return [saveButton];
+  } };
   const execute = new Function('window', 'location', 'performance', 'document', 'DataTransfer', 'ClipboardEvent', 'DOMParser',
+    'getComputedStyle', 'MutationObserver',
     'args', `return (${noteBody.toString()})(...args)`);
-  const bridge = (...args) => execute(window, new URL(editorUrl), { getEntriesByType: () => [{ name: initial }] }, {
-    querySelectorAll: (selector) => selector.startsWith('div.') ? [editor] : [title],
-  }, Transfer, class { constructor(_, options) { Object.assign(this, options); } }, class {
+  const bridge = (...args) => execute(window, new URL(editorUrl), { getEntriesByType: () => [{ name: initial }] }, document,
+    Transfer, class { constructor(_, options) { Object.assign(this, options); } }, class {
     parseFromString() { return { body: { textContent: '本文', querySelector: () => null } }; }
+  }, () => ({ visibility: 'visible' }), class {
+    constructor(callback) { onMutation = callback; }
+    observe() {}
+    disconnect() { onMutation = null; }
   }, args);
   assert.equal(bridge(editorUrl), 'changed');
   initial = 'https://editor.note.com/new';
+  assert.equal(bridge(editorUrl), 'waiting');
+  assert.equal(bridge(editorUrl, '<p>本文</p>', '本文'), 'waiting');
+  assert.equal(pasteCount, 0);
+  headerVisible = true;
   title.value = '既存のタイトル';
   assert.equal(bridge(editorUrl), 'occupied');
   title.value = '';
   assert.equal(bridge(editorUrl), 'ready');
-  assert.equal(bridge(editorUrl, '<p>本文</p>', '本文'), 'completed');
+  headerVisibleAfterFocus = false;
+  assert.equal(bridge(editorUrl, '<p>本文</p>', '本文'), 'waiting');
+  assert.equal(pasteCount, 0);
+  headerVisible = headerVisibleAfterFocus = true;
+  assert.equal(await bridge(editorUrl, '<p>本文</p>', '本文'), 'completed');
   assert.deepEqual(input, { 'text/html': '<p>本文</p>', 'text/plain': '本文' });
   assert.equal(bridge(editorUrl, '<p>再入力</p>', '再入力'), 'occupied');
+  assert.equal(pasteCount, 1);
 });
