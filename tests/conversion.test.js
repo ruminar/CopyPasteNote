@@ -80,6 +80,63 @@ test('updates URL labels and plain text while retaining link text formatting and
   assert.equal(convertMarkdown('www.example.org/p?utm_source=chatgpt.com').plainText, 'www.example.org/p');
 });
 
+test('drops known ChatGPT citation icons and empty icon paragraphs while retaining surrounding text', () => {
+  const favicon = 'https://www.google.com/s2/favicons?domain=https://example.org&sz=32';
+  const escaped = String.raw`[image]\(https\://www\.google.com/s2/favicons?domain=https\://example.org\\&sz=32)`;
+  const moreEscaped = String.raw`\[image\]\(https\://www\.google.com/s2/favicons?domain=https\://example.org\\&sz=32\)`;
+  for (const icon of [`[image](${favicon})`, `![image](${favicon})`, escaped, moreEscaped]) {
+    assert.deepEqual(convertMarkdown(`本文です。\n\n${icon}\n\n出典名+2\n\n続きです。`), {
+      html: '<p>本文です。</p><p>出典名+2</p><p>続きです。</p>', plainText: '本文です。\n\n出典名+2\n\n続きです。', warnings: [],
+    });
+    assert.equal(convertMarkdown(`前。${icon}後。`).plainText, '前。後。');
+  }
+});
+
+test('drops a matching citation badge label and retains the body immediately after it', () => {
+  const favicon = 'https://www.google.com/s2/favicons?domain=https://bookwalker.jp&sz=32';
+  const escaped = String.raw`[image]\(https\://www\.google.com/s2/favicons?domain=https\://bookwalker.jp\\&sz=32)`;
+  const label = '電子書籍ストア | BOOK☆WALKER+2';
+  for (const icon of [`[image](${favicon})`, `![image](${favicon})`, escaped]) {
+    assert.deepEqual(convertMarkdown(`前の本文。\n\n${icon}\n\n${label}\n**続きの本文**`), {
+      html: '<p>前の本文。</p><p><strong>続きの本文</strong></p>',
+      plainText: '前の本文。\n\n続きの本文', warnings: [],
+    });
+    assert.equal(convertMarkdown(`前の本文。${icon}\n${label}\n続きの本文`).plainText, '前の本文。\n続きの本文');
+    assert.equal(convertMarkdown(`前の本文。\n${icon}\n${label}\n続きの本文`).plainText, '前の本文。\n続きの本文');
+    assert.equal(convertMarkdown(`${icon}  \n${label}  \n続きの本文`).plainText, '続きの本文');
+    assert.equal(convertMarkdown(`${icon} ${label}\n\n続きの本文`).html, '<p>続きの本文</p>');
+  }
+});
+
+test('retains ambiguous citation-like lines and does not skip intervening body text', () => {
+  const icon = '[image](https://www.google.com/s2/favicons?domain=bookwalker.jp&sz=32)';
+  const label = '電子書籍ストア | BOOK☆WALKER+2';
+  const unrelated = '電子書籍ストア | OTHERSTORE+2';
+  assert.equal(convertMarkdown(`${icon}\n\n${unrelated}\n続きの本文`).plainText, `${unrelated}\n続きの本文`);
+  assert.equal(convertMarkdown(`${icon}\n\n${label} は本文の一部です。`).plainText, `${label} は本文の一部です。`);
+  assert.equal(convertMarkdown(`${icon}\n\n${label}**は本文の一部です。**`).plainText, `${label}は本文の一部です。`);
+  assert.equal(convertMarkdown(`${icon}\n\n普通の本文\n\n${label}`).plainText, `普通の本文\n\n${label}`);
+  assert.equal(convertMarkdown(`${icon}\n\n${label}\n\n${label}`).plainText, label);
+  assert.equal(convertMarkdown(`\`\`\`markdown\n${icon}\n${label}\n\`\`\``).plainText, `${icon}\n${label}`);
+});
+
+test('retains other images and links and preserves examples of the icon syntax inside code', () => {
+  const favicon = 'https://www.google.com/s2/favicons?domain=https://example.org&sz=32';
+  const differentHost = 'https://example.org/s2/favicons?domain=https://example.org&sz=32';
+  const badSize = favicon.replace('sz=32', 'sz=16');
+  const authored = `[出典アイコン](${favicon})\n\n[image](${differentHost})\n\n![image](${badSize})`;
+  const result = convertMarkdown(authored);
+  assert.match(result.html, />出典アイコン<\/a>/);
+  assert.match(result.html, /href="https:\/\/example.org\/s2\/favicons\?/);
+  assert.match(result.plainText, /image \(https:\/\/www.google.com\/s2\/favicons\?[^\n]+&sz=16\)/);
+  assert.equal(result.warnings.length, 1);
+
+  const literal = String.raw`[image]\(https\://www\.google.com/s2/favicons?domain=https\://example.org\\&sz=32)`;
+  for (const sample of [`\`${literal}\``, `\`\`\`markdown\n${literal}\n\`\`\``]) {
+    assert.equal(convertMarkdown(sample).plainText, literal);
+  }
+});
+
 test('matches configured paths and counts Unicode code points without changing the source', () => {
   const settings = normalizeSettings({ monitorEnabled: true, targetUrls: ['https://chatgpt.com/c/one?x=1', 'https://example.org/posts/*', 'https://chatgpt.com/c/one'], minLength: 3 });
   assert.equal(settings.targetUrls.length, 2);

@@ -152,7 +152,9 @@ api.permissions.onAdded.addListener(updatePermissions);
 api.permissions.onRemoved.addListener(updatePermissions);
 api.runtime.onInstalled.addListener(updatePermissions);
 api.runtime.onStartup.addListener(updatePermissions);
-api.action.onClicked.addListener((tab) => { void serialized(() => openConverter(tab.windowId)).catch(() => {}); });
+api.action.onClicked.addListener((tab) => {
+  void serialized(() => openConverter(tab.windowId, tab.index + 1)).catch(() => {});
+});
 api.tabs.onUpdated.addListener((tabId, changes) => {
   if (!changes.url) return;
   void serialized(() => observeNoteNavigation(tabId, changes.url)).catch(() => {});

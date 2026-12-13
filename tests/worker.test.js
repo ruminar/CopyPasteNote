@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setTimeout } from 'node:timers/promises';
+import { setImmediate, setTimeout } from 'node:timers/promises';
 
 const extensionId = 'test-copypastenote';
 const base = `chrome-extension://${extensionId}/`;
@@ -40,8 +40,8 @@ const chrome = globalThis.chrome = {
   action: { setBadgeText: async () => {}, setTitle: async () => {}, onClicked: event() },
   runtime: { id: extensionId, getURL: (path) => `${base}${path}`, onMessage: event(), onInstalled: event(), onStartup: event() },
   tabs: {
-    create: async ({ url, windowId }) => {
-      const tab = { id: 10 + created.length, url, windowId };
+    create: async (properties) => {
+      const tab = { id: 10 + created.length, ...properties };
       tabs.set(tab.id, tab);
       created.push(tab);
       return tab;
@@ -192,9 +192,10 @@ test('uses the page execution world for the Firefox clipboard event in the verif
   }
 });
 
-test('keeps code-block tables and removes matching link tracking in both note transfer paths', async () => {
+test('keeps code-block tables and cleans links and citation badges in both note transfer paths', async () => {
   const table = '| Name | Value |\n| --- | --- |\n| A | 1 |';
-  const original = `${table}\n\n[資料](https://example.org/p?utm_source=chatgpt.com&keep=1#part)`;
+  const badge = '[image](https://www.google.com/s2/favicons?domain=bookwalker.jp&sz=32)\n\n電子書籍ストア | BOOK☆WALKER+2';
+  const original = `${table}\n\n${badge}\n[資料](https://example.org/p?utm_source=chatgpt.com&keep=1#part)`;
   const html = `<pre><code>${table}</code></pre><p><a href="https://example.org/p?keep=1#part">資料</a></p>`;
   const plain = `${table}\n\n資料`;
   await send('save-settings', options, { settings: { ...settings, copyTableFormat: 'html-table' } });
@@ -211,4 +212,20 @@ test('keeps code-block tables and removes matching link tracking in both note tr
   assert.equal(await state(), undefined);
 
   assert.deepEqual(inserts.slice(before).map(({ args }) => args.slice(1)), [[html, plain], [html, plain]]);
+});
+
+test('opens the converter to the right of the clicked tab and focuses it on the next click', async () => {
+  const before = created.length;
+  chrome.action.onClicked.emit({ id: 101, windowId: 2, index: 3 });
+  await setImmediate();
+  assert.equal(created.length, before + 1);
+  const opened = created[before];
+  assert.equal(opened.url, converter.url);
+  assert.equal(opened.windowId, 2);
+  assert.equal(opened.index, 4);
+
+  chrome.action.onClicked.emit({ id: 102, windowId: 2, index: 0 });
+  await setImmediate();
+  assert.equal(created.length, before + 1);
+  assert.equal(opened.active, true);
 });

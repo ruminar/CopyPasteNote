@@ -40,7 +40,7 @@ export async function notify(text) {
   await api.action.setTitle({ title: text || 'コピペnoteを開く' });
 }
 
-export async function openConverter(windowId) {
+export async function openConverter(windowId, index) {
   const key = `converter:${windowId}`;
   const id = (await api.storage.session.get(key))[key];
   if (id !== undefined) {
@@ -50,7 +50,9 @@ export async function openConverter(windowId) {
       return id;
     }
   }
-  const tab = await api.tabs.create({ windowId, url: converterUrl });
+  const properties = { windowId, url: converterUrl };
+  if (index !== undefined) properties.index = index;
+  const tab = await api.tabs.create(properties);
   await api.storage.session.set({ [key]: tab.id });
   return tab.id;
 }

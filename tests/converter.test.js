@@ -6,7 +6,8 @@ import { setImmediate } from 'node:timers/promises';
 test('updates the preview and clipboard output for a table without changing the original', async () => {
   const elements = new Map();
   const table = '| Name | Value |\n| --- | --- |\n| A | 1 |';
-  const original = `${table}\n\n<https://example.org/p?utm_source=chatgpt.com&keep=1>`;
+  const badge = '[image](https://www.google.com/s2/favicons?domain=bookwalker.jp&sz=32)\n\n電子書籍ストア | BOOK☆WALKER+2';
+  const original = `${table}\n\n${badge}\n<https://example.org/p?utm_source=chatgpt.com&keep=1>`;
   const link = '<p><a href="https://example.org/p?keep=1">https://example.org/p?keep=1</a></p>';
   let settingChanged;
   let settings = {};

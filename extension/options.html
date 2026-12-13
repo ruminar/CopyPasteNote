@@ -27,7 +27,13 @@
       <label class="check"><input id="previewBeforeTransfer" type="checkbox"> noteを開く前に変換ウィンドウで確認する</label>
     </fieldset>
     <p class="hint">noteに入力した本文は、新規下書きとしてnoteに自動保存される場合があります。</p>
-    <div class="actions"><button class="primary" id="save" type="submit" disabled>設定を適用</button><button id="revoke" type="button">監視サイトの権限を解除</button></div>
+    <div class="actions">
+      <button class="primary" id="save" type="submit" disabled>設定を適用</button>
+      <div class="actions">
+        <button id="revoke" type="button">監視サイトの権限を解除</button>
+        <button id="close" type="button">閉じる</button>
+      </div>
+    </div>
     <p role="status" id="status"></p><ul id="permissions" aria-label="監視サイトの権限"></ul>
   </form>
 </main>

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { marked } from './vendor/marked.esm.js';
+import { Marked } from './vendor/marked.esm.js';
 
 const escape = (input) => String(input).replace(/[&<>"']/g, (symbol) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -9,6 +9,12 @@ function safeUrl(value) {
   if (!URL.canParse(value)) return null;
   const url = new URL(value);
   return ['http:', 'https:', 'mailto:'].includes(url.protocol) ? url : null;
+}
+
+function isCitationIconUrl(url) {
+  return url?.origin === 'https://www.google.com' && url.pathname === '/s2/favicons' &&
+    !url.username && !url.password && !url.hash && !!url.searchParams.get('domain')?.trim() &&
+    url.searchParams.getAll('sz').length === 1 && url.searchParams.get('sz') === '32';
 }
 
 function removeChatGptSource(url) {
@@ -44,6 +50,61 @@ function textEntities(value) {
   });
 }
 
+const parser = new Marked({
+  gfm: true,
+  breaks: false,
+  extensions: [{
+    name: 'citationIcon',
+    level: 'inline',
+    start(source) { return source.search(/!?\\?\[image\\?\]\\\(/); },
+    tokenizer(source) {
+      const match = /^!?\\?\[image\\?\]\\\(([^()\s]+?)\\?\)/.exec(source);
+      if (!match) return;
+      const href = textEntities(match[1].replace(/\\+(?=[.:/?&=])/g, ''));
+      const url = safeUrl(href);
+      if (isCitationIconUrl(url)) return { type: 'citationIcon', raw: match[0], url };
+    },
+  }],
+});
+
+function citationIconUrl(token) {
+  if (token.type === 'citationIcon') return token.url;
+  if ((token.type !== 'link' && token.type !== 'image') || token.text !== 'image') return null;
+  const url = safeUrl(textEntities(token.href));
+  return isCitationIconUrl(url) ? url : null;
+}
+
+function isCitationLabel(line, iconUrl) {
+  const label = /^(?:[^|]+\|[ \t]*)?([a-z0-9 .☆★_-]+)\+[1-9]\d*$/i.exec(line.trim().normalize('NFKC'));
+  if (!label) return false;
+
+  const [domain, duplicate] = iconUrl.searchParams.getAll('domain');
+  if (duplicate !== undefined) return false;
+  const site = safeUrl(domain.includes('://') ? domain.trim() : `https://${domain.trim()}`);
+  if (!site?.hostname || site.username || site.password) return false;
+  const host = site.hostname.replace(/^www\./, '');
+  const normalizeName = (name) => name.toLowerCase().replace(/[ .☆★_-]/g, '');
+  const name = normalizeName(label[1]);
+  return name === normalizeName(host) || name === normalizeName(host.split('.')[0]);
+}
+
+function citationLabelAt(tokens, start, iconUrl) {
+  const leadingBreak = tokens[start].type === 'br' ? tokens[start] : null;
+  const index = leadingBreak ? start + 1 : start;
+  const token = tokens[index];
+  const line = token?.type === 'text' && /^(?:[ \t]*\n)?([^\n]+)(\n|$)/.exec(token.text);
+  if (!line || !isCitationLabel(line[1], iconUrl)) return null;
+
+  // A different inline token on this line could be part of the user's text.
+  const trailingBreak = line[2] ? null : tokens[index + 1];
+  if (trailingBreak && trailingBreak.type !== 'br') return null;
+  return {
+    rest: token.text.slice(line[0].length),
+    next: index + (trailingBreak ? 2 : 1),
+    hardBreak: leadingBreak ?? trailingBreak,
+  };
+}
+
 function combine(values, separator = '') {
   return { html: values.map((value) => value.html).join(''), plain: values.map((value) => value.plain).join(separator) };
 }
@@ -52,6 +113,7 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
   const warnings = new Set();
 
   function inline(token) {
+    if (citationIconUrl(token)) return asText('');
     const children = () => combine((token.tokens ?? []).map(inline));
     switch (token.type) {
       case 'strong': return wrap('strong', children());
@@ -82,8 +144,45 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
     }
   }
 
+  function renderParagraph(tokens, iconUrl) {
+    const values = [];
+    let index = 0;
+    while (index < tokens.length) {
+      const label = iconUrl && citationLabelAt(tokens, index, iconUrl);
+      if (label) {
+        const previous = values.at(-1);
+        if (previous && !previous.plain.endsWith('\n') && (label.rest || label.next < tokens.length)) {
+          values.push(label.hardBreak ? inline(label.hardBreak) : asText('\n'));
+        }
+        if (label.rest) values.push(asText(textEntities(label.rest)));
+        index = label.next;
+        iconUrl = null;
+        continue;
+      }
+
+      const token = tokens[index++];
+      iconUrl = citationIconUrl(token);
+      if (!iconUrl) values.push(inline(token));
+    }
+    const content = combine(values);
+    return { content: content.html.trim() ? wrap('p', content) : asText(''), iconUrl };
+  }
+
   function blocks(tokens) {
-    return combine(tokens.filter((token) => token.type !== 'space' && token.type !== 'def').map(block), '\n\n');
+    const values = [];
+    let iconUrl = null;
+    for (const token of tokens) {
+      if (token.type === 'space') continue;
+      if ((token.type === 'paragraph' || token.type === 'text') && token.tokens) {
+        const rendered = renderParagraph(token.tokens, iconUrl);
+        iconUrl = rendered.iconUrl;
+        values.push(rendered.content);
+      } else {
+        iconUrl = null;
+        if (token.type !== 'def') values.push(block(token));
+      }
+    }
+    return combine(values.filter((value) => value.html), '\n\n');
   }
 
   function tableRow(cells, tag) {
@@ -99,7 +198,7 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
     switch (token.type) {
       case 'heading': return wrap(token.depth <= 2 ? 'h2' : 'h3', children());
       case 'paragraph':
-      case 'text': return wrap('p', token.tokens ? children() : asText(token.text));
+      case 'text': return token.text.trim() ? wrap('p', asText(token.text)) : asText('');
       case 'blockquote': {
         const quoted = wrap('blockquote', blocks(token.tokens));
         return { ...quoted, plain: quoted.plain.split('\n').map((line) => `> ${line}`).join('\n') };
@@ -135,6 +234,6 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
     }
   }
 
-  const formatted = blocks(marked.lexer(source, { gfm: true, breaks: false }));
+  const formatted = blocks(parser.lexer(source));
   return { html: formatted.html, plainText: formatted.plain, warnings: [...warnings] };
 }

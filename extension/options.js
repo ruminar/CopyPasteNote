@@ -63,6 +63,16 @@ byId('revoke').addEventListener('click', async () => {
   }
 });
 
+byId('close').addEventListener('click', async () => {
+  try {
+    const tab = await api.tabs.getCurrent();
+    if (tab?.id === undefined) throw new Error();
+    await api.tabs.remove(tab.id);
+  } catch {
+    status.textContent = '設定画面を閉じられませんでした。';
+  }
+});
+
 byId('monitorEnabled').addEventListener('change', syncControls);
 byId('minLengthEnabled').addEventListener('change', syncControls);
 api.permissions.onAdded.addListener(() => void showPermissions());
