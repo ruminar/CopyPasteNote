@@ -9,10 +9,13 @@
 <header><h1>コピペnote</h1><a class="button" href="options.html" target="_blank" rel="noopener">設定</a></header>
 <main>
   <div class="workspace">
-    <section class="pane"><label for="source">Markdown原文</label><textarea id="source" placeholder="Markdownを入力、または Ctrl+V で貼り付け" spellcheck="false" autofocus></textarea>
-      <div class="actions"><button id="clear">クリア</button></div></section>
-    <section class="pane"><h2 id="preview-label">変換結果</h2><div id="preview" class="preview" role="region" aria-labelledby="preview-label" tabindex="0"></div>
-      <div class="actions">
+    <section class="pane"><label for="source">Markdown原文</label><textarea id="source" placeholder="Markdownを入力、または Ctrl+V で貼り付け" spellcheck="false" autofocus></textarea></section>
+    <section class="pane"><h2 id="preview-label">変換結果</h2><div id="preview" class="preview" role="region" aria-labelledby="preview-label" tabindex="0"></div></section>
+  </div>
+  <div class="converter-actions">
+    <div class="actions source-actions">
+      <button id="clear">クリア</button>
+      <div class="actions copy-actions">
         <label class="table-format" for="copyTableFormat">表形式
           <select id="copyTableFormat" disabled>
             <option value="code-block">コードブロック</option>
@@ -20,8 +23,9 @@
           </select>
         </label>
         <button id="copy" disabled>変換結果をコピー</button>
-        <div id="destinations"></div>
-      </div></section>
+      </div>
+    </div>
+    <div id="destinations" class="actions"></div>
   </div>
   <footer><span id="count">0文字</span><span id="status" role="status"></span><span id="warnings"></span></footer>
 </main>
