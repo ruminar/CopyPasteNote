@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { Marked } from './vendor/marked.esm.js';
+import { Marked, Tokenizer } from './vendor/marked.esm.js';
 
 const escape = (input) => String(input).replace(/[&<>"']/g, (symbol) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -63,9 +63,32 @@ function noteCitationUrl(label, href) {
   return url;
 }
 
+const geminiCitationMarker = /\[cite: \d+(?:[ \t]*,[ \t]*\d+)*\]/g;
+const geminiClosingFence = new RegExp(`^ {0,3}(\`{3,}|~{3,})[ \\t]*((?:${geminiCitationMarker.source}[ \\t]*)+)$`, 'gm');
+
 const parser = new Marked({
   gfm: true,
   breaks: false,
+  tokenizer: {
+    fences(source) {
+      const code = Tokenizer.prototype.fences.call(this, source);
+      if (!code?.text.includes('[cite: ')) return code;
+
+      const openingFence = /^ {0,3}(`{3,}|~{3,})/.exec(code.raw)[1];
+      const bodyStart = code.raw.indexOf('\n') + 1;
+      for (const closing of code.raw.slice(bodyStart).matchAll(geminiClosingFence)) {
+        const [line, fence, suffix] = closing;
+        if (!fence.startsWith(openingFence)) continue;
+
+        const lineEnd = bodyStart + closing.index + line.length;
+        // Mask the suffix at the same length so the lexer can consume the original source.
+        const corrected = source.slice(0, lineEnd - suffix.length) + ' '.repeat(suffix.length) + source.slice(lineEnd);
+        const repaired = Tokenizer.prototype.fences.call(this, corrected);
+        return { ...repaired, raw: source.slice(0, repaired.raw.length) };
+      }
+      return code;
+    },
+  },
   extensions: [{
     name: 'escapedCitation',
     level: 'inline',
@@ -150,9 +173,17 @@ function combine(values, separator = '') {
 export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
   const warnings = new Set();
 
-  function inline(token) {
+  function renderText(text, preserveCitationMarkers = false) {
+    return asText(textEntities(preserveCitationMarkers ? text : text.replace(geminiCitationMarker, '')));
+  }
+
+  function inlineContent(tokens, preserveCitationMarkers = false) {
+    return combine((tokens ?? []).map((token) => inline(token, preserveCitationMarkers)));
+  }
+
+  function inline(token, preserveCitationMarkers = false) {
     if (citationIconUrl(token)) return asText('');
-    const children = () => combine((token.tokens ?? []).map(inline));
+    const children = () => inlineContent(token.tokens, preserveCitationMarkers);
     switch (token.type) {
       case 'strong': return wrap('strong', children());
       case 'em': return wrap('em', children());
@@ -160,9 +191,9 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
       case 'codespan': return wrap('code', asText(token.text));
       case 'br': return { html: '<br>', plain: '\n' };
       case 'escape': return asText(token.text);
-      case 'text': return token.tokens ? children() : asText(textEntities(token.text));
+      case 'text': return token.tokens ? children() : renderText(token.text, preserveCitationMarkers);
       case 'link': {
-        const label = token.tokens ? children() : asText(token.text);
+        const label = token.tokens ? inlineContent(token.tokens, true) : asText(token.text);
         const url = safeUrl(token.autolink ? token.href : textEntities(token.href));
         if (url) {
           const originalHref = url.href;
@@ -193,7 +224,7 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
         if (previous && !previous.plain.endsWith('\n') && (label.rest || label.next < tokens.length)) {
           values.push(label.hardBreak ? inline(label.hardBreak) : asText('\n'));
         }
-        if (label.rest) values.push(asText(textEntities(label.rest)));
+        if (label.rest) values.push(renderText(label.rest));
         index = label.next;
         iconUrl = null;
         continue;
@@ -243,15 +274,14 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
   function tableRow(cells, tag) {
     const contents = cells.map((cell) => {
       const alignment = ['left', 'center', 'right'].includes(cell.align) ? ` style="text-align: ${cell.align}"` : '';
-      return `<${tag}${alignment}>${combine(cell.tokens.map(inline)).html}</${tag}>`;
+      return `<${tag}${alignment}>${inlineContent(cell.tokens).html}</${tag}>`;
     });
     return `<tr>${contents.join('')}</tr>`;
   }
 
   function block(token) {
-    const children = () => combine((token.tokens ?? []).map(inline));
     switch (token.type) {
-      case 'heading': return wrap(token.depth <= 2 ? 'h2' : 'h3', children());
+      case 'heading': return wrap(token.depth <= 2 ? 'h2' : 'h3', inlineContent(token.tokens));
       case 'paragraph':
       case 'text': return token.text.trim() ? wrap('p', asText(token.text)) : asText('');
       case 'blockquote': {

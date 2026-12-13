@@ -9,7 +9,7 @@ test('updates the preview and clipboard output for a table without changing the 
   const badge = '[image](https://www.google.com/s2/favicons?domain=bookwalker.jp&sz=32)\n\n電子書籍ストア | BOOK☆WALKER+2';
   const articleUrl = 'https://note.com/example/n/n123';
   const citation = `[note（ノート）](${articleUrl}?utm_source=chatgpt.com)`;
-  const original = `${table}\n\n${badge}\n<https://example.org/p?utm_source=chatgpt.com&keep=1>\n\n本文${citation}${citation}。`;
+  const original = `${table}\n\n${badge}\n<https://example.org/p?utm_source=chatgpt.com&keep=1>\n\n本文${citation}${citation}[cite: 1]。`;
   const link = '<p><a href="https://example.org/p?keep=1">https://example.org/p?keep=1</a></p>';
   let settingChanged;
   let settings = {};

@@ -197,7 +197,7 @@ test('keeps code-block tables and cleans links and citation badges in both note 
   const badge = '[image](https://www.google.com/s2/favicons?domain=bookwalker.jp&sz=32)\n\n電子書籍ストア | BOOK☆WALKER+2';
   const articleUrl = 'https://note.com/example/n/n123';
   const citation = `[note（ノート）](${articleUrl}?utm_source=chatgpt.com)`;
-  const original = `${table}\n\n${badge}\n[資料](https://example.org/p?utm_source=chatgpt.com&keep=1#part)\n\n本文${citation}${citation}。`;
+  const original = `${table}\n\n${badge}\n[資料](https://example.org/p?utm_source=chatgpt.com&keep=1#part)\n\n本文${citation}${citation}[cite: 1]。`;
   const html = `<pre><code>${table}</code></pre><p><a href="https://example.org/p?keep=1#part">資料</a></p><p>本文。</p><p>${articleUrl}</p>`;
   const plain = `${table}\n\n資料\n\n本文。\n${articleUrl}`;
   await send('save-settings', options, { settings: { ...settings, copyTableFormat: 'html-table' } });
