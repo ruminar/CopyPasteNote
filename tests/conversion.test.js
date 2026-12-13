@@ -2,21 +2,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { convertMarkdown } from '../dist/edge/markdown.js';
-import { matchesUrl, normalizeSettings, passesTrigger } from '../dist/edge/settings.js';
-import { noteBody, noteDestination } from '../dist/edge/note.js';
-
-test('defaults the create-note button to visible, including for existing settings', () => {
-  assert.equal(normalizeSettings().showCreateNoteButton, true);
-  const existing = { schemaVersion: 1, monitorEnabled: true, targetUrls: ['https://chatgpt.com/c/trial'] };
-  assert.equal(normalizeSettings(existing).showCreateNoteButton, true);
-  assert.equal(normalizeSettings({ ...existing, showCreateNoteButton: false }).showCreateNoteButton, false);
-});
-
-test('defaults the table copy format for old settings and validates explicit formats', () => {
-  assert.equal(normalizeSettings({ schemaVersion: 1 }).copyTableFormat, 'code-block');
-  assert.equal(normalizeSettings({ copyTableFormat: 'html-table' }).copyTableFormat, 'html-table');
-  assert.throws(() => normalizeSettings({ copyTableFormat: 'arbitrary' }), /表の出力形式/);
-});
 
 test('converts inline and block markup while preserving the original tables and code', () => {
   const table = '| a | b |\n| --- | :---: |\n| A \\| B | <b> |';
@@ -78,6 +63,34 @@ test('updates URL labels and plain text while retaining link text formatting and
     html: '<p><a href="https://example.org/p#h">https://example.org/p#h</a></p>', plainText: 'https://example.org/p#h', warnings: [],
   });
   assert.equal(convertMarkdown('www.example.org/p?utm_source=chatgpt.com').plainText, 'www.example.org/p');
+});
+
+test('cleans table link destinations in both output formats and in a standalone fenced table', () => {
+  const tracked = 'https://example.org/extension?x=a%20b&utm_source=chatgpt.com&utm_medium=email#help';
+  const cleaned = 'https://example.org/extension?x=a%20b&utm_medium=email#help';
+  const badge = 'https://example.org/store?utm_source=chatgpt.com';
+  const literal = `\`[code](${badge})\``;
+  const source = `| [Add-on](${badge}) | Notes |\n| :--- | ---: |\n` +
+    `| **[Name \\| Site](<${tracked}> "Title")** | [**${tracked}**](${tracked}) |\n` +
+    `| <${badge}> | ${literal} |`;
+  const expected = `| [Add-on](https://example.org/store) | Notes |\n| :--- | ---: |\n` +
+    `| **[Name \\| Site](<${cleaned}> "Title")** | [**${cleaned}**](${cleaned}) |\n` +
+    `| <https://example.org/store> | ${literal} |`;
+  const htmlEscape = (line) => line.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const code = `<pre><code>${htmlEscape(expected)}</code></pre>`;
+
+  assert.deepEqual(convertMarkdown(source), { html: code, plainText: expected, warnings: [] });
+  const html = convertMarkdown(source, { tableFormat: 'html-table' });
+  assert.equal(html.plainText, expected);
+  assert.match(html.html, /^<table>/);
+  assert.match(html.html, /<a href="https:\/\/example\.org\/store">Add-on<\/a>/);
+  assert.ok(html.html.includes(`<a href="${htmlEscape(cleaned)}"><strong>${htmlEscape(cleaned)}</strong></a>`));
+  assert.equal((html.html.match(/utm_source=chatgpt\.com/g) ?? []).length, 1);
+
+  const fenced = `\`\`\`less\n${source}\n\`\`\``;
+  assert.deepEqual(convertMarkdown(fenced, { tableFormat: 'html-table' }), { html: code, plainText: expected, warnings: [] });
+  const mixedCode = `// Markdown sample\n${source}`;
+  assert.equal(convertMarkdown(`\`\`\`js\n${mixedCode}\n\`\`\``).plainText, mixedCode);
 });
 
 test('drops known ChatGPT citation icons and empty icon paragraphs while retaining surrounding text', () => {
@@ -284,94 +297,4 @@ test('retains other images and links and preserves examples of the icon syntax i
   for (const sample of [`\`${literal}\``, `\`\`\`markdown\n${literal}\n\`\`\``]) {
     assert.equal(convertMarkdown(sample).plainText, literal);
   }
-});
-
-test('matches configured paths and counts Unicode code points without changing the source', () => {
-  const settings = normalizeSettings({ monitorEnabled: true, targetUrls: ['https://chatgpt.com/c/one?x=1', 'https://example.org/posts/*', 'https://chatgpt.com/c/one'], minLength: 3 });
-  assert.equal(settings.targetUrls.length, 2);
-  for (const url of ['https://chatgpt.com/c/one?q=2#title', 'https://example.org/posts/nested/path']) assert.ok(matchesUrl(url, settings.targetUrls));
-  for (const url of ['https://chatgpt.com/c/two', 'https://chatgpt.com.example.org/c/one', 'https://example.org/other']) assert.ok(!matchesUrl(url, settings.targetUrls));
-  for (const url of ['http://example.org/x', 'https://*.example.org/x', 'https://editor.note.com/new']) assert.throws(() => normalizeSettings({ targetUrls: [url] }));
-  assert.throws(() => normalizeSettings({ monitorEnabled: true }));
-  assert.ok(passesTrigger('  あ🙂い  ', true, settings));
-  assert.ok(!passesTrigger('あ🙂', true, settings) && !passesTrigger('あ🙂い', null, settings));
-});
-
-test('waits for the note header and observes deferred paste without accepting direct or occupied editors', async () => {
-  const editorUrl = 'https://editor.note.com/notes/n123abc/edit/';
-  assert.equal(noteDestination('https://note.com/login?redirectPath=%2Fnotes%2Fnew'), 'login');
-  assert.equal(noteDestination('https://note.com/login?redirectPath=%2Fother'), 'other');
-  assert.equal(noteDestination(editorUrl), 'editor');
-  assert.equal(noteDestination(editorUrl.slice(0, -1)), 'editor');
-  const window = {};
-  window.top = window;
-  let initial = editorUrl;
-  let bodyText = '';
-  let input;
-  let headerVisible = false;
-  let headerVisibleAfterFocus = true;
-  let onMutation;
-  let pasteCount = 0;
-  let losesConstructorClipboardData = false;
-  const visibleElement = { getClientRects: () => [{}], closest: () => null };
-  const editor = {
-    ...visibleElement,
-    get textContent() { return bodyText; },
-    querySelector: () => null, children: [], isConnected: true, isContentEditable: true,
-    focus() { document.activeElement = editor; headerVisible = headerVisibleAfterFocus; },
-    dispatchEvent(event) {
-      pasteCount++;
-      input = event.clipboardData.values;
-      queueMicrotask(() => { bodyText = '本文'; onMutation(); });
-    },
-  };
-  class Transfer {
-    values = {};
-    setData(key, value) { this.values[key] = value; }
-  }
-  const title = { ...visibleElement, value: '' };
-  const saveButton = { ...visibleElement, textContent: '下書き保存', getAttribute: () => null,
-    getClientRects: () => headerVisible ? [{}] : [] };
-  const document = { querySelectorAll: (selector) => {
-    if (selector.startsWith('div.')) return [editor];
-    if (selector.startsWith('textarea')) return [title];
-    return [saveButton];
-  } };
-  const execute = new Function('window', 'location', 'performance', 'document', 'DataTransfer', 'ClipboardEvent', 'DOMParser',
-    'getComputedStyle', 'MutationObserver',
-    'args', `return (${noteBody.toString()})(...args)`);
-  const bridge = (...args) => execute(window, new URL(editorUrl), { getEntriesByType: () => [{ name: initial }] }, document,
-    Transfer, class {
-      constructor(_, options) { this.clipboardData = losesConstructorClipboardData ? undefined : options.clipboardData; }
-    }, class {
-    parseFromString() { return { body: { textContent: '本文', querySelector: () => null } }; }
-  }, () => ({ visibility: 'visible' }), class {
-    constructor(callback) { onMutation = callback; }
-    observe() {}
-    disconnect() { onMutation = null; }
-  }, args);
-  assert.equal(bridge(editorUrl), 'changed');
-  initial = 'https://editor.note.com/new';
-  assert.equal(bridge(editorUrl), 'waiting');
-  assert.equal(bridge(editorUrl, '<p>本文</p>', '本文'), 'waiting');
-  assert.equal(pasteCount, 0);
-  headerVisible = true;
-  title.value = '既存のタイトル';
-  assert.equal(bridge(editorUrl), 'occupied');
-  title.value = '';
-  assert.equal(bridge(editorUrl), 'ready');
-  headerVisibleAfterFocus = false;
-  assert.equal(bridge(editorUrl, '<p>本文</p>', '本文'), 'waiting');
-  assert.equal(pasteCount, 0);
-  headerVisible = headerVisibleAfterFocus = true;
-  assert.equal(await bridge(editorUrl, '<p>本文</p>', '本文'), 'completed');
-  assert.deepEqual(input, { 'text/html': '<p>本文</p>', 'text/plain': '本文' });
-  assert.equal(bridge(editorUrl, '<p>再入力</p>', '再入力'), 'occupied');
-  assert.equal(pasteCount, 1);
-
-  losesConstructorClipboardData = true;
-  bodyText = '';
-  assert.equal(await bridge(editorUrl, '<p>本文</p>', '本文', true), 'completed');
-  assert.deepEqual(input, { 'text/html': '<p>本文</p>', 'text/plain': '本文' });
-  assert.equal(pasteCount, 2);
 });

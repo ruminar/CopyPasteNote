@@ -1,79 +1,79 @@
 // SPDX-License-Identifier: GPL-3.0-only
 export const api = globalThis.browser ?? globalThis.chrome;
 export const settingsKey = 'settings';
-export const notePermission = { origins: ['https://note.com/*', 'https://editor.note.com/*'] };
 export const maxSourceLength = 250_000;
-export const defaults = Object.freeze({ schemaVersion: 1, monitorEnabled: false, targetUrls: [], minLengthEnabled: true,
-  minLength: 500, requireShift: true, previewBeforeTransfer: false, showCreateNoteButton: true, copyTableFormat: 'code-block' });
+export const tableFormats = Object.freeze(['code-block', 'html-table']);
 
-export const booleanSettings = ['monitorEnabled', 'minLengthEnabled', 'requireShift', 'previewBeforeTransfer', 'showCreateNoteButton'];
+export const defaults = Object.freeze({
+  schemaVersion: 2,
+  copyTableFormat: 'code-block',
+  destinations: Object.freeze([
+    Object.freeze({ id: 'note', title: 'noteで記事作成', url: 'https://note.com/notes/new', tableFormat: 'code-block', visible: true }),
+    Object.freeze({ id: 'civitai', title: 'Civitaiで記事作成', url: 'https://civitai.com/articles/create', tableFormat: 'html-table', visible: false }),
+  ]),
+});
 
-export function parsePatterns(input) {
-  if (!Array.isArray(input) || input.length > 100) throw new Error('監視URLは100行以内で指定してください。');
-  const patterns = new Set();
-  for (const [index, value] of input.entries()) {
-    const url = typeof value === 'string' && URL.canParse(value) ? new URL(value) : null;
-    if (!url || url.protocol !== 'https:' || url.port || url.username || url.password ||
-        !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(url.hostname) || !url.hostname.includes('.') ||
-        url.hostname === 'note.com' || url.hostname.endsWith('.note.com')) {
-      throw new Error(`監視URLの${index + 1}行目を確認してください。note以外のHTTPS URLを指定します。`);
-    }
-    patterns.add(url.origin + url.pathname);
+function record(value) {
+  return value && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function destinationUrl(value) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!/^https?:\/\//i.test(text) || /[\u0000-\u001f\u007f]/.test(text) || !URL.canParse(text)) return null;
+  const url = new URL(text);
+  return url.hostname && !url.username && !url.password ? url.href : null;
+}
+
+function destinationRowError(index, message) {
+  return new Error(`投稿先${index + 1}の${message}`);
+}
+
+export function validateDestination(input, index) {
+  if (!record(input) || typeof input.id !== 'string' || !input.id.trim()) {
+    throw destinationRowError(index, '識別子を確認してください。');
   }
-  return [...patterns];
+  const title = typeof input.title === 'string' ? input.title.trim() : '';
+  if (!title) throw destinationRowError(index, 'ボタンタイトルを入力してください。');
+  const url = destinationUrl(input.url);
+  if (!url) throw destinationRowError(index, '記事作成URLにHTTPまたはHTTPSの完全なURLを入力してください。');
+  if (!tableFormats.includes(input.tableFormat)) throw destinationRowError(index, '表形式を確認してください。');
+  if (typeof input.visible !== 'boolean') throw destinationRowError(index, 'ボタンの表示設定を確認してください。');
+  return { id: input.id.trim(), title, url, tableFormat: input.tableFormat, visible: input.visible };
 }
 
-export function normalizeSettings(input = {}) {
-  if (!input || typeof input !== 'object' || Array.isArray(input) || (input.schemaVersion ?? 1) !== 1) throw new Error('設定を読み込めません。');
-  const settings = { ...defaults };
-  for (const key of booleanSettings) {
-    if (key in input && typeof input[key] !== 'boolean') throw new Error('設定を読み込めません。');
-    settings[key] = input[key] ?? defaults[key];
-  }
-  settings.targetUrls = parsePatterns(input.targetUrls ?? []);
-  settings.minLength = input.minLength ?? defaults.minLength;
-  settings.copyTableFormat = input.copyTableFormat ?? defaults.copyTableFormat;
-  if (!['code-block', 'html-table'].includes(settings.copyTableFormat)) throw new Error('コピー時の表の出力形式を確認してください。');
-  if (!Number.isSafeInteger(settings.minLength) || settings.minLength < 1 || settings.minLength > maxSourceLength) throw new Error('最小文字数を確認してください。');
-  if (settings.monitorEnabled && !settings.targetUrls.length) throw new Error('監視対象のURLを1件以上入力してください。');
-  return settings;
-}
-
-export function onlyCreateNoteButtonChanged(previous, next) {
-  return previous.showCreateNoteButton !== next.showCreateNoteButton &&
-    booleanSettings.every((key) => key === 'showCreateNoteButton' || previous[key] === next[key]) &&
-    previous.minLength === next.minLength && previous.targetUrls.length === next.targetUrls.length &&
-    previous.targetUrls.every((url, index) => url === next.targetUrls[index]);
-}
-
-export function matchesUrl(url, patterns) {
-  if (!url || !URL.canParse(url)) return false;
-  const actual = new URL(url);
-  return patterns.some((pattern) => {
-    const target = new URL(pattern);
-    if (target.origin !== actual.origin) return false;
-    const parts = target.pathname.split('*').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    return new RegExp(`^${parts.join('.*')}$`).test(actual.pathname);
+export function validateDestinations(input) {
+  if (!Array.isArray(input)) throw new Error('投稿先一覧を読み込めません。');
+  const ids = new Set();
+  return input.map((row, index) => {
+    const destination = validateDestination(row, index);
+    if (ids.has(destination.id)) throw destinationRowError(index, '識別子が重複しています。');
+    ids.add(destination.id);
+    return destination;
   });
 }
-
-export const hostPermission = (url) => `${new URL(url).origin}/*`;
-export const originsFor = (patterns) => [...new Set(patterns.map(hostPermission))];
 
 export function validSource(source) {
   return typeof source === 'string' && source.length <= maxSourceLength && !!source.trim();
 }
 
-export function passesTrigger(source, shift, settings) {
-  return validSource(source) && (!settings.requireShift || shift === true) &&
-    (!settings.minLengthEnabled || Array.from(source.trim()).length >= settings.minLength);
-}
-
-export async function getSettings() {
+export async function readSettings() {
   const saved = (await api.storage.local.get(settingsKey))[settingsKey];
+  if (saved === undefined) return { settings: structuredClone(defaults) };
+
+  const copyTableFormat = tableFormats.includes(saved?.copyTableFormat) ? saved.copyTableFormat : defaults.copyTableFormat;
+  if (record(saved) && (saved.schemaVersion === 1 || saved.schemaVersion === undefined)) {
+    const settings = structuredClone(defaults);
+    settings.copyTableFormat = copyTableFormat;
+    if (typeof saved.showCreateNoteButton === 'boolean') settings.destinations[0].visible = saved.showCreateNoteButton;
+    return { settings, migrated: true };
+  }
+
+  const settings = { schemaVersion: 2, copyTableFormat, destinations: [] };
+  if (!record(saved) || saved.schemaVersion !== 2) return { settings, invalid: true };
   try {
-    return { settings: normalizeSettings(saved) };
+    settings.destinations = validateDestinations(saved.destinations);
+    return { settings, invalid: !tableFormats.includes(saved.copyTableFormat), draftDestinations: settings.destinations };
   } catch {
-    return { settings: normalizeSettings(), invalid: true };
+    return { settings, invalid: true, draftDestinations: Array.isArray(saved.destinations) ? saved.destinations : [] };
   }
 }

@@ -1,13 +1,13 @@
 {
   "name": "copypastenote",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-only",
   "engines": { "node": ">=20" },
   "scripts": {
     "build": "node scripts/build.js",
-    "test": "npm run build && node --test tests/*.test.js spec/verification/*.test.cjs"
+    "test": "npm run build && node --test tests/*.test.js"
   },
   "dependencies": {
     "marked": "18.4.1"

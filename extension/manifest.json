@@ -1,11 +1,9 @@
 {
   "manifest_version": 3,
   "name": "コピペnote",
-  "version": "0.1.0",
-  "description": "Markdownを変換し、noteの新規記事下書きに転送します。",
-  "permissions": ["storage", "scripting", "alarms"],
-  "optional_permissions": ["clipboardRead"],
-  "optional_host_permissions": ["https://*/*"],
+  "version": "0.1.1",
+  "description": "Markdownを装飾付きテキストに変換してコピーし、登録した投稿先を開きます。",
+  "permissions": ["storage"],
   "background": { "service_worker": "worker.js", "type": "module" },
   "action": { "default_title": "コピペnoteを開く" },
   "content_security_policy": {

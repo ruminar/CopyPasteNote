@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const root = new URL('../', import.meta.url);
 const source = new URL('extension/', root);
 const manifest = JSON.parse(await readFile(new URL('manifest.json', source), 'utf8'));
 const pkg = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 const marked = JSON.parse(await readFile(new URL('node_modules/marked/package.json', root), 'utf8'));
-if (manifest.version !== pkg.version || marked.version !== pkg.dependencies.marked || marked.license !== 'MIT' ||
+if (manifest.version !== pkg.version || pkg.license !== 'GPL-3.0-only' ||
+    marked.version !== pkg.dependencies.marked || marked.license !== 'MIT' ||
     Object.keys(marked.dependencies ?? {}).length) throw new Error('配布メタデータが設計と一致しません。');
+const license = (await readFile(new URL('LICENSE', root), 'utf8')).replace(/\r\n/g, '\n');
 
 const ico = await readFile(new URL('icons/app.ico', root));
 const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
@@ -35,7 +39,6 @@ const iconPath = (size) => `icons/icon${size}.png`;
 const icons = Object.fromEntries([...frames.keys()].map((size) => [size, iconPath(size)]));
 const action = { ...manifest.action, default_icon: { 16: icons[16], 32: icons[32] } };
 const shared = { ...manifest, icons, action };
-const chromium = { ...shared, version_name: `${manifest.version} Edge検証版` };
 const minimumFirefox = '153.0';
 const firefox = {
   ...shared,
@@ -50,20 +53,43 @@ const firefox = {
   },
 };
 
+const dist = join(await realpath(fileURLToPath(root)), 'dist');
+await mkdir(dist, { recursive: true });
+if (await realpath(dist) !== dist) throw new Error('配布先が作業ツリーの外を参照しています。');
+
+async function removeBuild(path) {
+  const entry = await lstat(path).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (!entry) return;
+  if (dirname(path) !== dist || !entry.isDirectory() || await realpath(path) !== path) {
+    throw new Error(`配布先が安全なディレクトリではありません。 ${path}`);
+  }
+  await rm(path, { recursive: true });
+}
+
 async function build(browser, metadata) {
-  const output = new URL(`dist/${browser}/`, root);
-  const vendor = new URL('vendor/', output);
-  await mkdir(vendor, { recursive: true });
-  await mkdir(new URL('icons/', output), { recursive: true });
-  await cp(source, output, { recursive: true, filter: (path) => !path.endsWith('manifest.json') });
-  await Promise.all([
-    writeFile(new URL('manifest.json', output), `${JSON.stringify(metadata, null, 2)}\n`),
-    cp(new URL('LICENSE', root), new URL('LICENSE', output)),
-    cp(new URL('node_modules/marked/LICENSE', root), new URL('marked-LICENSE.txt', vendor)),
-    cp(new URL('node_modules/marked/lib/marked.esm.js', root), new URL('marked.esm.js', vendor)),
-    ...[...frames].map(([size, image]) => writeFile(new URL(iconPath(size), output), image)),
-  ]);
+  const output = join(dist, browser);
+  const staging = await mkdtemp(join(dist, `.${browser}-`));
+  try {
+    const vendor = join(staging, 'vendor');
+    await mkdir(vendor);
+    await mkdir(join(staging, 'icons'));
+    await cp(source, staging, { recursive: true, filter: (path) => !path.endsWith('manifest.json') });
+    await Promise.all([
+      writeFile(join(staging, 'manifest.json'), `${JSON.stringify(metadata, null, 2)}\n`),
+      writeFile(join(staging, 'LICENSE'), license),
+      cp(new URL('node_modules/marked/LICENSE', root), join(vendor, 'marked-LICENSE.txt')),
+      cp(new URL('node_modules/marked/lib/marked.esm.js', root), join(vendor, 'marked.esm.js')),
+      ...[...frames].map(([size, frame]) => writeFile(join(staging, iconPath(size)), frame)),
+    ]);
+    await removeBuild(output);
+    await rename(staging, output);
+  } finally {
+    await removeBuild(staging);
+  }
   console.log(`${metadata.name} ${metadata.version}: dist/${browser}`);
 }
 
-await Promise.all([build('edge', chromium), build('firefox', firefox)]);
+await Promise.all([build('chrome', shared), build('edge', shared), build('firefox', firefox)]);

@@ -21,8 +21,10 @@ textarea, .preview { width: 100%; border: 1px solid var(--line); border-radius: 
 .preview table { border-collapse: collapse; }
 .preview th, .preview td { border: 1px solid var(--line); padding: 4px 9px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#destinations { display: contents; }
+#destinations button { max-width: 100%; overflow-wrap: anywhere; }
 .table-format { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.table-format select { background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
+.table-format select, .destination input:not([type="checkbox"]), .destination select { background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
 button, .button { display: inline-block; background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font: inherit; text-decoration: none; cursor: pointer; }
 button.primary { background: var(--accent); color: white; border-color: var(--accent); }
 button[hidden] { display: none; }
@@ -33,14 +35,17 @@ footer { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; min-hei
 .version { font-size: .88rem; white-space: nowrap; }
 fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; padding: 16px; }
 fieldset:disabled { opacity: .65; }
-fieldset textarea { display: block; margin-top: 5px; resize: vertical; }
-.check { display: block; margin: 10px 0; }
-.hint { font-size: .9rem; }
+.destination { min-width: 0; }
+.destination-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
+.destination-fields label { min-width: 0; }
+.destination input:not([type="checkbox"]), .destination select { display: block; width: 100%; margin-top: 4px; }
+.check { display: flex; align-items: center; gap: 8px; align-self: end; }
+.field-error { color: CanvasText; margin: 8px 0 0; }
 @media (max-width: 720px) {
   .converter { min-height: 620px; }
   .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .destination-fields { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) {
-  button, .button, .table-format select { min-height: 44px; }
-  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  button, .button, .table-format select, .destination input:not([type="checkbox"]), .destination select, .check { min-height: 44px; }
 }

@@ -173,6 +173,76 @@ function combine(values, separator = '') {
   return { html: values.map((value) => value.html).join(''), plain: values.map((value) => value.plain).join(separator) };
 }
 
+const markdownEscape = /\\([!-/:-@\[-`{-~])/g;
+
+function markdownUrl(value, originalHref, url, autolink = false) {
+  const label = autolink ? value : textEntities(value.replace(markdownEscape, '$1'));
+  const updated = updateUrlLabel(asText(label), originalHref, url).plain;
+  if (updated === label) return value;
+  if (autolink) return updated;
+
+  // Retain Markdown escapes and entities in the path and fragment.
+  const delimiters = [...value.matchAll(/\\?[?#]|&(?:#[0-9]+|#x[0-9a-f]+|[a-z]+);/gi)];
+  const delimiter = (character) => delimiters.find((match) =>
+    textEntities(match[0].replace(markdownEscape, '$1')) === character);
+  const query = delimiter('?');
+  if (!query) return value;
+  const fragment = delimiter('#');
+  const search = url.search.replace(/[()|]/g, '\\$&');
+  return value.slice(0, query.index) + search + (fragment ? value.slice(fragment.index) : '');
+}
+
+function tableLinkMarkdown(token) {
+  const { raw, href } = token;
+  const url = safeUrl(token.autolink ? href : textEntities(href));
+  if (!url) return raw;
+  const originalHref = url.href;
+  if (!removeChatGptSource(url)) return raw;
+  if (token.autolink) return raw.replace(token.text, () => markdownUrl(token.text, originalHref, url, true));
+
+  for (const opener of raw.matchAll(/(?<!\\)\]\([ \t]*<?/g)) {
+    const start = opener.index + opener[0].length;
+    let end = start;
+    for (const char of href) {
+      if (raw[end] === '\\' && raw[end + 1] === char) end++;
+      if (!raw.startsWith(char, end)) {
+        end = -1;
+        break;
+      }
+      end += char.length;
+    }
+    if (end < 0 || !/^[)\s>]/.test(raw.slice(end))) continue;
+    const source = raw.slice(start, end);
+    const clean = markdownUrl(source, originalHref, url);
+    if (source === clean) continue;
+
+    const label = raw.slice(1, opener.index);
+    const visible = label.replace(/^(\*\*|__|\*|_|~~|~)(.*)\1$/, '$2');
+    const cleanLabel = label.replace(visible, () => markdownUrl(visible, originalHref, url));
+    return '[' + cleanLabel + opener[0] + clean + raw.slice(end);
+  }
+  return raw;
+}
+
+function cleanTableMarkdown(source) {
+  if (!source.includes('?') && !source.includes('&')) return source;
+  const lexer = new parser.Lexer({ ...parser.defaults, tokenizer: new Tokenizer() });
+  function render(tokens) {
+    return tokens.map((token) => {
+      if (token.type === 'link') return tableLinkMarkdown(token);
+      if (['strong', 'em', 'del'].includes(token.type)) {
+        const content = token.tokens.map((child) => child.raw).join('');
+        const offset = (token.raw.length - content.length) / 2;
+        return token.raw.slice(0, offset) + render(token.tokens) + token.raw.slice(offset + content.length);
+      }
+      return token.raw;
+    }).join('');
+  }
+  // Tokenize each cell independently while keeping the original separators and spacing.
+  return source.split(/((?<!\\)(?:\\\\)*\||\n)/).map((part, index) =>
+    index % 2 === 0 ? render(lexer.inlineTokens(part)) : part).join('');
+}
+
 export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
   const warnings = new Set();
 
@@ -309,13 +379,18 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
         };
       }
       case 'table': {
-        const plain = token.raw.replace(/\n+$/, '');
+        const plain = cleanTableMarkdown(token.raw.replace(/\n+$/, ''));
         if (tableFormat !== 'html-table') return wrap('pre', wrap('code', asText(plain)));
         const header = tableRow(token.header, 'th');
         const rows = token.rows.map((row) => tableRow(row, 'td')).join('');
         return { plain, html: `<table><thead>${header}</thead><tbody>${rows}</tbody></table>` };
       }
-      case 'code': return wrap('pre', wrap('code', asText(token.text)));
+      case 'code': {
+        const text = token.text;
+        const table = /^ {0,3}(?:`{3,}|~{3,})/.test(token.raw) && text.includes('|') && /[?&]/.test(text) &&
+          parser.lexer(text).some(({ type, raw }) => type === 'table' && raw.trim() === text.trim());
+        return wrap('pre', wrap('code', asText(table ? cleanTableMarkdown(text) : text)));
+      }
       case 'hr': return { html: '<hr>', plain: '---' };
       case 'html': return wrap('p', inline(token));
       default: return wrap('p', asText(token.raw ?? ''));

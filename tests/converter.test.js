@@ -1,92 +1,189 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 
-test('applies the selected table format immediately in its own tab and remembers it in new tabs', async () => {
-  const table = '| Name | Value |\n| --- | --- |\n| A | 1 |';
-  const badge = '[image](https://www.google.com/s2/favicons?domain=bookwalker.jp&sz=32)\n\n電子書籍ストア | BOOK☆WALKER+2';
-  const articleUrl = 'https://note.com/example/n/n123';
-  const citation = `[note（ノート）](${articleUrl}?utm_source=chatgpt.com)`;
-  const original = `${table}\n\n${badge}\n<https://example.org/p?utm_source=chatgpt.com&keep=1>\n\n本文${citation}${citation}[cite: 1]。`;
-  const link = '<p><a href="https://example.org/p?keep=1">https://example.org/p?keep=1</a></p>';
-  const settingsListeners = [];
-  let settings = {};
-  let clipboard;
-  globalThis.window = { addEventListener() {} };
-  globalThis.DOMParser = class {
-    parseFromString(html) { return { body: { querySelectorAll: () => [], childNodes: [html] } }; }
-  };
-  globalThis.ClipboardItem = class {
-    constructor(formats) { this.formats = formats; }
-  };
-  Object.defineProperty(globalThis.navigator, 'clipboard', {
-    configurable: true,
-    value: { write: async ([item]) => { clipboard = item.formats; } },
-  });
-  globalThis.chrome = {
-    storage: { local: { get: async () => ({ settings }) }, onChanged: { addListener(handler) { settingsListeners.push(handler); } } },
-    runtime: { async sendMessage(message) {
-      if (message.type === 'save-copy-table-format') {
-        const previous = settings;
-        settings = { ...settings, copyTableFormat: message.copyTableFormat };
-        for (const listener of settingsListeners) listener({ settings: { oldValue: previous, newValue: settings } }, 'local');
-        return { ok: true };
-      }
-      return {};
-    } },
-  };
+let settings = { copyTableFormat: 'code-block', destinations: [] };
+const listeners = [];
+let clipboard;
+let write;
+let plainText;
+let confirmFallback = false;
+let failTab = false;
+const tabs = [];
+const messages = [];
+const link = { removeAttribute(name) { assert.equal(name, 'href'); } };
 
-  async function openConverter(id) {
-    const elements = new Map();
-    const document = {
-      getElementById(id) {
-        if (!elements.has(id)) {
-          const handlers = new Map();
-          elements.set(id, {
-            value: '', disabled: id === 'copyTableFormat', handlers,
-            addEventListener(type, handler) { handlers.set(type, handler); },
-            replaceChildren(...nodes) { this.html = nodes.join(''); },
-          });
-        }
-        return elements.get(id);
-      },
-    };
-    globalThis.document = document;
-    await import(`../dist/edge/converter.js?tab=${id}`);
-    await setImmediate();
-    elements.get('source').value = original;
-    await elements.get('copy').handlers.get('click')();
-    return { document, elements };
-  }
+function element() {
+  const handlers = {};
+  return {
+    handlers, value: '', children: [], html: '',
+    addEventListener(type, callback) { handlers[type] = callback; },
+    focus() {},
+    replaceChildren(...nodes) { this.children = nodes; this.html = nodes.join(''); },
+  };
+}
 
+function settingsChanged(next) {
+  const previous = settings;
+  settings = next;
+  for (const listener of listeners) listener({ settings: { oldValue: previous, newValue: next } }, 'local');
+}
+
+globalThis.DOMParser = class {
+  parseFromString(html) { return { body: { childNodes: [html], querySelectorAll: () => [link] } }; }
+};
+globalThis.ClipboardItem = class {
+  constructor(formats) { this.formats = formats; }
+};
+globalThis.window = { confirm() { return confirmFallback; } };
+Object.defineProperty(globalThis.navigator, 'clipboard', {
+  configurable: true,
+  value: {
+    async write([item]) { clipboard = item.formats; await write?.(); },
+    async writeText(text) { plainText = text; },
+  },
+});
+globalThis.chrome = {
+  storage: { onChanged: { addListener(callback) { listeners.push(callback); } } },
+  runtime: { async sendMessage(message) {
+    messages.push(message);
+    if (message.type === 'get-settings') return { settings: structuredClone(settings) };
+    if (message.type === 'save-copy-table-format') {
+      settingsChanged({ ...settings, copyTableFormat: message.copyTableFormat });
+      return { ok: true };
+    }
+  } },
+  tabs: { async create(properties) {
+    if (failTab) throw new Error('tab rejected');
+    tabs.push(properties);
+  } },
+};
+
+async function openConverter(id) {
+  const elements = new Map();
+  const document = {
+    createElement: element,
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, { ...element(), disabled: id === 'copyTableFormat' || id === 'copy' });
+      return elements.get(id);
+    },
+  };
+  globalThis.document = document;
+  await import(`../dist/edge/converter.js?tab=${id}`);
+  await setImmediate();
+  return { document, elements };
+}
+
+const table = '| 項目 | 内容 |\n| --- | --- |\n| テスト | **太字** |';
+const source = `${table}\n\n本文[cite_start][cite: 1]。`;
+const note = { id: 'note', title: 'noteで記事作成', url: 'https://note.com/notes/new', tableFormat: 'code-block', visible: true };
+const other = { id: 'other', title: '<別の投稿先>', url: 'https://example.org/new?mode=article#body', tableFormat: 'html-table', visible: true };
+const hidden = { ...note, id: 'hidden', visible: false };
+
+async function copyFrom(tab) {
+  globalThis.document = tab.document;
+  tab.elements.get('source').value = source;
+  await tab.elements.get('copy').handlers.click();
+}
+
+test('updates copy and preview immediately, keeps other open tabs independent, and remembers the choice', async () => {
   const first = await openConverter(1);
   const second = await openConverter(2);
-  const codePreview = `<pre><code>${table}</code></pre>${link}<p>本文。</p><p>${articleUrl}</p>`;
-  assert.equal(first.elements.get('preview').html, codePreview);
-  assert.equal(second.elements.get('preview').html, codePreview);
-
+  await copyFrom(first);
+  await copyFrom(second);
+  const codePreview = second.elements.get('preview').html;
+  assert.match(codePreview, /^<pre><code>/);
+  assert.match(codePreview, /<p>本文。<\/p>/);
   globalThis.document = first.document;
   const format = first.elements.get('copyTableFormat');
-  assert.equal(format.value, 'code-block');
   format.value = 'html-table';
-  const saved = format.handlers.get('change')();
+  const save = format.handlers.change();
   assert.match(first.elements.get('preview').html, /<table>/);
-  await first.elements.get('copy').handlers.get('click')();
-  assert.equal(await clipboard['text/html'].text(), first.elements.get('preview').html);
-  assert.equal(await clipboard['text/plain'].text(), `${table}\n\nhttps://example.org/p?keep=1\n\n本文。\n${articleUrl}`);
-  await saved;
+  await save;
   await setImmediate();
-
-  assert.equal(first.elements.get('source').value, original);
-  assert.equal(settings.copyTableFormat, 'html-table');
   assert.equal(second.elements.get('copyTableFormat').value, 'code-block');
   assert.equal(second.elements.get('preview').html, codePreview);
-  globalThis.document = second.document;
-  await second.elements.get('copy').handlers.get('click')();
-  assert.equal(await clipboard['text/html'].text(), codePreview);
 
   const next = await openConverter(3);
   assert.equal(next.elements.get('copyTableFormat').value, 'html-table');
-  assert.match(next.elements.get('preview').html, /<table>/);
+  await copyFrom(next);
+  assert.match(await clipboard['text/html'].text(), /<table>/);
+  assert.equal(await clipboard['text/plain'].text(), `${table}\n\n本文。`);
+});
+
+test('uses each visible destination format and URL after rich clipboard success, independently of preview', async () => {
+  settingsChanged({ copyTableFormat: 'code-block', destinations: [other, hidden, note] });
+  const tab = await openConverter(4);
+  const { elements } = tab;
+  await copyFrom(tab);
+  const codePreview = elements.get('preview').html;
+  const buttons = elements.get('destinations').children;
+  assert.deepEqual(buttons.map(({ textContent }) => textContent), ['<別の投稿先>', 'noteで記事作成']);
+
+  let finishWrite;
+  write = () => new Promise((resolve) => { finishWrite = resolve; });
+  const launch = buttons[0].handlers.click();
+  assert.deepEqual(tabs, []);
+  assert.equal(buttons[0].disabled, true);
+  await buttons[1].handlers.click();
+  await elements.get('copy').handlers.click();
+  elements.get('source').value += '\n\n後から編集';
+  assert.match(await clipboard['text/html'].text(), /<table>/);
+  assert.doesNotMatch(await clipboard['text/plain'].text(), /後から編集/);
+  finishWrite();
+  await launch;
+  assert.deepEqual(tabs, [{ url: other.url, active: true }]);
+  assert.equal(elements.get('preview').html, codePreview);
+  assert.equal(elements.get('copyTableFormat').value, 'code-block');
+  assert.equal(elements.get('source').value, source + '\n\n後から編集');
+
+  write = undefined;
+  elements.get('copyTableFormat').value = 'html-table';
+  await elements.get('copyTableFormat').handlers.change();
+  await elements.get('destinations').children[1].handlers.click();
+  assert.match(await clipboard['text/html'].text(), /^<pre><code>/);
+  assert.match(elements.get('preview').html, /<table>/);
+  assert.deepEqual(tabs.at(-1), { url: note.url, active: true });
+  assert.ok(messages.every((message) => !Object.hasOwn(message, 'original') && !Object.hasOwn(message, 'html')));
+});
+
+test('leaves the destination unopened on copy failure and reports an opening failure separately', async () => {
+  settingsChanged({ copyTableFormat: 'html-table', destinations: [note] });
+  const tab = await openConverter(5);
+  await copyFrom(tab);
+  const { elements } = tab;
+  const before = tabs.length;
+  const button = elements.get('destinations').children[0];
+  confirmFallback = true;
+  write = async () => { throw new Error('clipboard blocked'); };
+  await button.handlers.click();
+  assert.equal(tabs.length, before);
+  assert.equal(plainText, undefined);
+  assert.match(elements.get('status').textContent, /コピーできませんでした/);
+  await elements.get('copy').handlers.click();
+  assert.match(plainText, /本文。/);
+
+  write = undefined;
+  failTab = true;
+  await button.handlers.click();
+  assert.equal(tabs.length, before);
+  assert.match(elements.get('status').textContent, /コピー済み.*開けませんでした/);
+  failTab = false;
+});
+
+test('rejects a stale unsafe URL and updates open tabs when settings change', async () => {
+  settingsChanged({ copyTableFormat: 'code-block', destinations: [{ ...note, url: 'javascript:alert(1)' }] });
+  const tab = await openConverter(6);
+  await copyFrom(tab);
+  const before = clipboard;
+  const count = tabs.length;
+  await tab.elements.get('destinations').children[0].handlers.click();
+  assert.equal(tabs.length, count);
+  assert.equal(clipboard, before);
+  assert.match(tab.elements.get('status').textContent, /URL/);
+  settingsChanged({ copyTableFormat: 'html-table', destinations: [] });
+  await setImmediate();
+  assert.deepEqual(tab.elements.get('destinations').children, []);
+  assert.equal(tab.elements.get('copyTableFormat').value, 'code-block');
 });

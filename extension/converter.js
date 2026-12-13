@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, defaults, getSettings, maxSourceLength, notePermission, settingsKey } from './settings.js';
+import { api, defaults, destinationUrl, maxSourceLength, settingsKey, validSource } from './settings.js';
 import { convertMarkdown } from './markdown.js';
 
 const byId = (id) => document.getElementById(id);
@@ -8,15 +8,20 @@ const status = byId('status');
 const preview = byId('preview');
 const copy = byId('copy');
 const tableFormat = byId('copyTableFormat');
-const send = byId('send');
+const destinationButtons = byId('destinations');
 let timer;
 let latestSource;
 let result;
 let copyTableFormat = defaults.copyTableFormat;
 let settingsRequest = 0;
 let formatSaveRequest = 0;
-let receivedId;
-let receiving = false;
+let writing = false;
+
+function syncActions() {
+  const disabled = writing || !validSource(source.value) || (source.value === latestSource && !result?.html);
+  copy.disabled = disabled;
+  for (const button of destinationButtons.children) button.disabled = disabled;
+}
 
 function render() {
   clearTimeout(timer);
@@ -25,7 +30,7 @@ function render() {
   latestSource = value;
   byId('count').textContent = `${Array.from(value).length.toLocaleString('ja-JP')}文字`;
   try {
-    result = value.trim() && value.length <= maxSourceLength ? convertMarkdown(value, { tableFormat: copyTableFormat }) : null;
+    result = validSource(value) ? convertMarkdown(value, { tableFormat: copyTableFormat }) : null;
     const view = new DOMParser().parseFromString(result?.html ?? '', 'text/html').body;
     for (const link of view.querySelectorAll('a')) link.removeAttribute('href');
     preview.replaceChildren(...view.childNodes);
@@ -35,51 +40,104 @@ function render() {
     preview.replaceChildren();
     byId('warnings').textContent = 'Markdownを変換できませんでした。';
   }
-  copy.disabled = send.disabled = !result?.html;
+  syncActions();
   return result;
+}
+
+function writeRichText(value) {
+  return navigator.clipboard.write([new ClipboardItem({
+    'text/html': new Blob([value.html], { type: 'text/html' }),
+    'text/plain': new Blob([value.plainText], { type: 'text/plain' }),
+  })]);
 }
 
 source.addEventListener('input', () => {
   clearTimeout(timer);
-  if (source.value.trim() && source.value.length <= maxSourceLength) copy.disabled = send.disabled = false;
+  syncActions();
   timer = setTimeout(render, 200);
 });
 byId('clear').addEventListener('click', () => { source.value = ''; status.textContent = ''; render(); source.focus(); });
 
-byId('paste').addEventListener('click', async () => {
-  try {
-    if (!await api.permissions.request({ permissions: ['clipboardRead'] })) throw Error();
-    const text = await navigator.clipboard.readText();
-    if (!text) { status.textContent = 'クリップボードにテキストがありません。'; return; }
-    const start = source.selectionStart;
-    const end = source.selectionEnd;
-    source.setRangeText(text, start, end, 'end');
-    render();
-    source.focus();
-  } catch {
-    status.textContent = '貼り付けボタンで読み取れませんでした。原文欄を選んで直接貼り付けてください。';
-  }
-});
-
 copy.addEventListener('click', async () => {
+  if (writing) return;
   const value = render();
   if (!value?.html) return;
+  writing = true;
+  syncActions();
   try {
-    await navigator.clipboard.write([new ClipboardItem({
-      'text/html': new Blob([value.html], { type: 'text/html' }),
-      'text/plain': new Blob([value.plainText], { type: 'text/plain' }),
-    })]);
+    await writeRichText(value);
     status.textContent = '装飾付きの変換結果をコピーしました。';
   } catch {
-    if (!window.confirm('装飾付きでコピーできませんでした。プレーンテキストでコピーしますか？')) return;
+    if (!window.confirm('装飾付きでコピーできませんでした。プレーンテキストでコピーしますか？')) {
+      status.textContent = '装飾付きの変換結果をコピーできませんでした。';
+      return;
+    }
     try {
       await navigator.clipboard.writeText(value.plainText);
       status.textContent = 'プレーンテキストをコピーしました。';
     } catch {
       status.textContent = 'クリップボードに書き込めませんでした。';
     }
+  } finally {
+    writing = false;
+    syncActions();
   }
 });
+
+async function launch(destination) {
+  if (writing) return;
+  const original = source.value;
+  const url = destinationUrl(destination.url);
+  if (!url || !validSource(original)) {
+    status.textContent = url ? '投稿する原文を確認してください。' : '投稿先の記事作成URLを確認してください。';
+    return;
+  }
+
+  let value;
+  try {
+    value = convertMarkdown(original, { tableFormat: destination.tableFormat });
+  } catch {
+    status.textContent = 'Markdownを変換できませんでした。';
+    return;
+  }
+  if (!value.html) {
+    status.textContent = 'コピーできる変換結果がありません。';
+    return;
+  }
+
+  writing = true;
+  syncActions();
+  try {
+    try {
+      await writeRichText(value);
+    } catch {
+      status.textContent = '装飾付きの変換結果をコピーできませんでした。';
+      return;
+    }
+    try {
+      await api.tabs.create({ url, active: true });
+      status.textContent = '変換結果をコピーしました。記事作成画面に貼り付けてください。';
+    } catch {
+      status.textContent = '変換結果はコピー済みです。投稿先のタブを開けませんでした。';
+    }
+  } finally {
+    writing = false;
+    syncActions();
+  }
+}
+
+function renderDestinations(destinations) {
+  const buttons = destinations.filter((destination) => destination.visible).map((destination) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'primary';
+    button.textContent = destination.title;
+    button.addEventListener('click', () => launch(destination));
+    return button;
+  });
+  destinationButtons.replaceChildren(...buttons);
+  syncActions();
+}
 
 function applyTableFormat(format) {
   if (copyTableFormat === format) return;
@@ -100,60 +158,21 @@ tableFormat.addEventListener('change', async () => {
   }
 });
 
-send.addEventListener('click', async () => {
-  if (send.hidden || !render()?.html) return;
-  const original = source.value;
-  send.disabled = true;
-  try {
-    if (!await api.permissions.request(notePermission)) {
-      status.textContent = 'noteへのアクセスが許可されませんでした。「変換結果をコピー」から貼り付けできます。';
-      return;
-    }
-    const reply = await api.runtime.sendMessage({ type: 'manual-transfer', original });
-    status.textContent = reply?.error ?? 'noteの新規記事を開いています。';
-  } catch {
-    status.textContent = 'noteの新規記事を開けませんでした。';
-  } finally {
-    send.disabled = !result?.html;
-  }
-});
-
-async function receive() {
-  if (receiving) return;
-  receiving = true;
-  try {
-    const reply = await api.runtime.sendMessage({ type: 'converter-ready' });
-    if (reply?.notice) status.textContent = reply.notice;
-    if (!reply?.id || reply.id === receivedId) return;
-    source.value = reply.original;
-    render();
-    status.textContent = reply.reason;
-    receivedId = reply.id;
-    await api.runtime.sendMessage({ type: 'converter-received', id: reply.id });
-  } catch {
-    status.textContent = '転送状況を確認できませんでした。';
-  } finally {
-    receiving = false;
-  }
-}
-
-async function syncConversionSettings() {
+async function syncSettings() {
   const request = ++settingsRequest;
-  const { settings, invalid } = await getSettings().catch(() => ({ settings: defaults, invalid: true }));
+  const loaded = await api.runtime.sendMessage({ type: 'get-settings' }).catch(() => null);
   if (request !== settingsRequest) return;
-  send.hidden = !settings.showCreateNoteButton;
+  const settings = loaded?.settings ?? { ...defaults, destinations: [] };
+  renderDestinations(settings.destinations);
   if (tableFormat.disabled) {
     tableFormat.value = settings.copyTableFormat;
     applyTableFormat(settings.copyTableFormat);
     tableFormat.disabled = false;
-    if (invalid) status.textContent = '保存した表形式を読み込めませんでした。';
   }
+  if (!loaded?.settings || loaded.invalid) status.textContent = '保存した設定を読み込めませんでした。';
 }
 
 api.storage.onChanged.addListener((changes, area) => {
-  if (area === 'session' && ('transfer' in changes || 'transferNotice' in changes)) void receive();
-  if (area === 'local' && settingsKey in changes) void syncConversionSettings();
+  if (area === 'local' && settingsKey in changes) void syncSettings();
 });
-window.addEventListener('focus', () => void receive());
-void syncConversionSettings();
-void receive();
+void syncSettings();
