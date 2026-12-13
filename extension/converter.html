@@ -15,17 +15,17 @@
   <div class="converter-actions">
     <div class="actions source-actions">
       <button id="clear">クリア</button>
-      <div class="actions copy-actions">
-        <label class="table-format" for="copyTableFormat">表形式
-          <select id="copyTableFormat" disabled>
-            <option value="code-block">コードブロック</option>
-            <option value="html-table">HTMLテーブル</option>
-          </select>
-        </label>
-        <button id="copy" disabled>変換結果をコピー</button>
-      </div>
+      <label class="table-format" for="copyTableFormat">表形式
+        <select id="copyTableFormat" disabled>
+          <option value="code-block">コードブロック</option>
+          <option value="html-table">HTMLテーブル</option>
+        </select>
+      </label>
     </div>
-    <div id="destinations" class="actions"></div>
+    <div class="actions result-actions">
+      <button id="copy" disabled>変換結果をコピー</button>
+      <div id="destinations"></div>
+    </div>
   </div>
   <footer><span id="count">0文字</span><span id="status" role="status"></span><span id="warnings"></span></footer>
 </main>
