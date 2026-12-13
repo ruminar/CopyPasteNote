@@ -63,8 +63,11 @@ function noteCitationUrl(label, href) {
   return url;
 }
 
-const geminiCitationMarker = /\[cite: \d+(?:[ \t]*,[ \t]*\d+)*\]/g;
-const geminiClosingFence = new RegExp(`^ {0,3}(\`{3,}|~{3,})[ \\t]*((?:${geminiCitationMarker.source}[ \\t]*)+)$`, 'gm');
+const geminiCitationMarker = /\[(?:cite_(?:start|end)|cite:[ \t]*\d+(?:[ \t]*,[ \t]*\d+)*[ \t]*)\]/gi;
+const geminiClosingFence = new RegExp(
+  `^ {0,3}(\`{3,}|~{3,})[ \\t]*((?:${geminiCitationMarker.source}[ \\t]*)+)$`,
+  `${geminiCitationMarker.flags}m`,
+);
 
 const parser = new Marked({
   gfm: true,
@@ -72,7 +75,7 @@ const parser = new Marked({
   tokenizer: {
     fences(source) {
       const code = Tokenizer.prototype.fences.call(this, source);
-      if (!code?.text.includes('[cite: ')) return code;
+      if (!code || code.text.search(geminiCitationMarker) === -1) return code;
 
       const openingFence = /^ {0,3}(`{3,}|~{3,})/.exec(code.raw)[1];
       const bodyStart = code.raw.indexOf('\n') + 1;

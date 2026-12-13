@@ -228,20 +228,22 @@ test('drops Gemini citation markers from body text while retaining formatting an
       '- 名言は、そのまま記事のキラーフレーズになります。\n- 記事のつかみとしても抜群です。\n\nAI活用の好例として説得力が出ますね。',
     warnings: [],
   });
-  const multiple = '※ワークフローJSONは英語UI・詳細ドキュメント付き版（`anima_workbench_v1_claude.json`）と日本語版を用意しています[cite: 2, 4]。';
+  const multiple = '[cite_start]※ワークフローJSONは英語UI・詳細ドキュメント付き版（`anima_workbench_v1_claude.json`）と日本語版を用意しています[cite: 2, 4][CITE_END]。';
   assert.deepEqual(convertMarkdown(multiple), {
     html: '<p>※ワークフローJSONは英語UI・詳細ドキュメント付き版（<code>anima_workbench_v1_claude.json</code>）と日本語版を用意しています。</p>',
     plainText: '※ワークフローJSONは英語UI・詳細ドキュメント付き版（anima_workbench_v1_claude.json）と日本語版を用意しています。',
     warnings: [],
   });
+  assert.equal(convertMarkdown('本文[CITE:\t2 ,4 ]。').plainText, '本文。');
+  assert.equal(convertMarkdown('本文[cite:\n2, 4]。').plainText, '本文[cite:\n2, 4]。');
 });
 
 test('preserves literal Gemini marker syntax in code, links, and table source', () => {
   const table = '| 見出し |\n| --- |\n| [cite: 8] |';
-  const source = '`[cite: 2, 4]` \\[cite: 3] [[cite: 4]](https://example.org/) [cite: %d] [cite: 2, x]\n\n' +
+  const source = '`[cite_start]` `[cite: 2, 4]` \\[cite: 3] [[cite: 4]](https://example.org/) [cite: %d] [cite: 2, x]\n\n' +
     '```text\n[cite: 5]\n```\n\n' + table;
   const result = convertMarkdown(source);
-  assert.equal(result.plainText, `[cite: 2, 4] [cite: 3] [cite: 4] [cite: %d] [cite: 2, x]\n\n[cite: 5]\n\n${table}`);
+  assert.equal(result.plainText, `[cite_start] [cite: 2, 4] [cite: 3] [cite: 4] [cite: %d] [cite: 2, x]\n\n[cite: 5]\n\n${table}`);
   assert.match(result.html, /<a href="https:\/\/example.org\/">\[cite: 4\]<\/a>/);
   assert.match(convertMarkdown(source, { tableFormat: 'html-table' }).html, /<td><\/td>/);
 });
@@ -249,7 +251,7 @@ test('preserves literal Gemini marker syntax in code, links, and table source', 
 test('closes a fenced code block with a Gemini citation marker on its closing line', () => {
   const tree = '/ComfyUI\n├── /Anima\n└── /Illustrious';
   const source = '#### 1. 推奨フォルダ構成\n構成例です[cite: 4]。\n\n' +
-    `\`\`\`text\n${tree}\n\`\`\`[cite: 4]\n\n` +
+    `\`\`\`text\n${tree}\n\`\`\`[CITE:4, 5][cite_end]\n\n` +
     '`extra_model_paths.yaml` に以下を設定します[cite: 4]。';
   assert.deepEqual(convertMarkdown(source), {
     html: `<h3>1. 推奨フォルダ構成</h3><p>構成例です。</p><pre><code>${tree}</code></pre>` +
@@ -263,8 +265,8 @@ test('repairs only matching closing fences and retains citation markers in code 
   const literal = '```[cite: 1]\n~~~~[cite: 2]\n````[cite: 3]はコード内の文字列';
   const source = `\`\`\`\`text\n${literal}\n\`\`\`\`\` [cite: 3] [cite: 4]\n\n続きの本文[cite: 8]。`;
   assert.equal(convertMarkdown(source).html, `<pre><code>${literal}</code></pre><p>続きの本文。</p>`);
-  const quoted = '> ~~~text\n> [cite: 5]\n> ~~~[cite: 6,8, 10]\n>\n> 引用の本文[cite: 7]。';
-  assert.equal(convertMarkdown(quoted).html, '<blockquote><pre><code>[cite: 5]</code></pre><p>引用の本文。</p></blockquote>');
+  const quoted = '> ~~~text\n> [cite_start]\n> ~~~[CITE_END]\n>\n> 引用の本文[cite: 7]。';
+  assert.equal(convertMarkdown(quoted).html, '<blockquote><pre><code>[cite_start]</code></pre><p>引用の本文。</p></blockquote>');
 });
 
 test('retains other images and links and preserves examples of the icon syntax inside code', () => {
