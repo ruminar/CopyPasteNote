@@ -139,6 +139,39 @@ test('drops the note citation label without a count only next to its icon', () =
   assert.equal(convertMarkdown(`${icon}\n\n${label}に投稿した。`).plainText, `${label}に投稿した。`);
 });
 
+test('drops an isolated citation badge with a standalone label and preserves the following heading', () => {
+  const icon = String.raw`[image]\(https\://www\.google.com/s2/favicons?domain=https\://note.com\\&sz=32)`;
+  const label = 'Google の AI';
+  const heading = 'AI各社が相次いでタスク機能を強化';
+  assert.deepEqual(convertMarkdown(`これらを一つの仕組みに統合しておる。\n\n${icon}\n\n${label}\n\n\n\n## **${heading}**`), {
+    html: `<p>これらを一つの仕組みに統合しておる。</p><h2><strong>${heading}</strong></h2>`,
+    plainText: `これらを一つの仕組みに統合しておる。\n\n${heading}`, warnings: [],
+  });
+  assert.equal(convertMarkdown(`${icon}\n\nこちらは本文です。\n\n\n## ${heading}`).plainText, `こちらは本文です。\n\n${heading}`);
+  assert.equal(convertMarkdown(`${icon}\n\n${label}について解説する。`).plainText, `${label}について解説する。`);
+  assert.equal(convertMarkdown(`${icon.replace('note.com', 'example.org')}\n\n${label}`).plainText, label);
+  assert.equal(convertMarkdown(`${label}\n\n## ${heading}`).plainText, `${label}\n\n${heading}`);
+});
+
+test('uses blank lines to remove unfamiliar citation labels before body text and headings', () => {
+  const icon = String.raw`[image]\(https\://www\.google.com/s2/favicons?domain=https\://help.openai.com\\&sz=32)`;
+  const label = 'OpenAI Help Center';
+  const sourceLink = '出典：[公式ヘルプ](https://help.openai.com/ja-jp/articles/123?utm_source=chatgpt.com)';
+  const badge = `${icon}\n\n${label}\n\n\n\n`;
+  const source = `${sourceLink}\n\n${badge}さらに、**本文**が続く。\n\n${badge}## 現在の動作状態`;
+  assert.deepEqual(convertMarkdown(source), {
+    html: '<p>出典：<a href="https://help.openai.com/ja-jp/articles/123">公式ヘルプ</a></p>' +
+      '<p>さらに、<strong>本文</strong>が続く。</p><h2>現在の動作状態</h2>',
+    plainText: '出典：公式ヘルプ\n\nさらに、本文が続く。\n\n現在の動作状態', warnings: [],
+  });
+
+  const padded = `${icon}  \r\n \r\n${label}\r\n \r\n \r\n## 見出し`;
+  assert.equal(convertMarkdown(padded).html, '<h2>見出し</h2>');
+  assert.equal(convertMarkdown(`${icon}\n\n${label}\n\n## 見出し`).plainText, `${label}\n\n見出し`);
+  assert.equal(convertMarkdown(`${icon}\n\n**${label}**\n\n\n## 見出し`).html, `<p><strong>${label}</strong></p><h2>見出し</h2>`);
+  assert.equal(convertMarkdown(`\`\`\`markdown\n${badge}続き\n\`\`\``).plainText, `${badge}続き`);
+});
+
 test('places unique note citation URLs after each paragraph in first-seen order', () => {
   const href = 'https://note.com/example/n/n123?keep=1&utm_source=chatgpt.com&flag#part';
   const clean = 'https://note.com/example/n/n123?keep=1&flag#part';

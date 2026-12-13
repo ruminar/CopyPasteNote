@@ -91,6 +91,20 @@ function citationIconUrl(token) {
   return isCitationIconUrl(url) ? url : null;
 }
 
+function isSeparatedCitationBadge(iconBlock, iconGap, labelBlock, labelGap) {
+  if (iconBlock.type !== 'paragraph' || labelBlock?.type !== 'paragraph' ||
+      iconGap?.type !== 'space' || !/(?:\n[ \t]*){2}/.test(iconGap.raw) ||
+      labelGap?.type !== 'space' || !/(?:\n[ \t]*){3}/.test(labelGap.raw)) return false;
+
+  const marker = iconBlock.tokens[0];
+  if (!marker || marker.raw !== iconBlock.text.trim() || !citationIconUrl(marker)) return false;
+
+  const label = labelBlock.tokens[0];
+  if (labelBlock.tokens.length !== 1 || label.type !== 'text') return false;
+  const text = textEntities(label.text).trim().normalize('NFKC');
+  return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .&|()☆★・_+\t-]{0,79}$/u.test(text) && !text.endsWith('.');
+}
+
 function isCitationLabel(line, iconUrl) {
   const [domain, duplicate] = iconUrl.searchParams.getAll('domain');
   if (duplicate !== undefined) return false;
@@ -206,8 +220,14 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
   function blocks(tokens) {
     const values = [];
     let iconUrl = null;
-    for (const token of tokens) {
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
       if (token.type === 'space') continue;
+      if (isSeparatedCitationBadge(token, tokens[index + 1], tokens[index + 2], tokens[index + 3])) {
+        index += 2;
+        iconUrl = null;
+        continue;
+      }
       if ((token.type === 'paragraph' || token.type === 'text') && token.tokens) {
         const rendered = renderParagraph(token.tokens, iconUrl);
         iconUrl = rendered.iconUrl;
