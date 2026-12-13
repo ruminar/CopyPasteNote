@@ -4,7 +4,9 @@ export const settingsKey = 'settings';
 export const notePermission = { origins: ['https://note.com/*', 'https://editor.note.com/*'] };
 export const maxSourceLength = 250_000;
 export const defaults = Object.freeze({ schemaVersion: 1, monitorEnabled: false, targetUrls: [], minLengthEnabled: true,
-  minLength: 500, requireShift: true, previewBeforeTransfer: false });
+  minLength: 500, requireShift: true, previewBeforeTransfer: false, showCreateNoteButton: true });
+
+export const booleanSettings = ['monitorEnabled', 'minLengthEnabled', 'requireShift', 'previewBeforeTransfer', 'showCreateNoteButton'];
 
 export function parsePatterns(input) {
   if (!Array.isArray(input) || input.length > 100) throw new Error('監視URLは100行以内で指定してください。');
@@ -24,7 +26,7 @@ export function parsePatterns(input) {
 export function normalizeSettings(input = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input) || (input.schemaVersion ?? 1) !== 1) throw new Error('設定を読み込めません。');
   const settings = { ...defaults };
-  for (const key of ['monitorEnabled', 'minLengthEnabled', 'requireShift', 'previewBeforeTransfer']) {
+  for (const key of booleanSettings) {
     if (key in input && typeof input[key] !== 'boolean') throw new Error('設定を読み込めません。');
     settings[key] = input[key] ?? defaults[key];
   }
@@ -33,6 +35,13 @@ export function normalizeSettings(input = {}) {
   if (!Number.isSafeInteger(settings.minLength) || settings.minLength < 1 || settings.minLength > maxSourceLength) throw new Error('最小文字数を確認してください。');
   if (settings.monitorEnabled && !settings.targetUrls.length) throw new Error('監視対象のURLを1件以上入力してください。');
   return settings;
+}
+
+export function onlyButtonVisibilityChanged(previous, next) {
+  return previous.showCreateNoteButton !== next.showCreateNoteButton &&
+    booleanSettings.every((key) => key === 'showCreateNoteButton' || previous[key] === next[key]) &&
+    previous.minLength === next.minLength && previous.targetUrls.length === next.targetUrls.length &&
+    previous.targetUrls.every((url, index) => url === next.targetUrls[index]);
 }
 
 export function matchesUrl(url, patterns) {

@@ -5,6 +5,13 @@ import { convertMarkdown } from '../dist/edge/markdown.js';
 import { matchesUrl, normalizeSettings, passesTrigger } from '../dist/edge/settings.js';
 import { noteBody, noteDestination } from '../dist/edge/note.js';
 
+test('defaults the create-note button to visible, including for existing settings', () => {
+  assert.equal(normalizeSettings().showCreateNoteButton, true);
+  const existing = { schemaVersion: 1, monitorEnabled: true, targetUrls: ['https://chatgpt.com/c/trial'] };
+  assert.equal(normalizeSettings(existing).showCreateNoteButton, true);
+  assert.equal(normalizeSettings({ ...existing, showCreateNoteButton: false }).showCreateNoteButton, false);
+});
+
 test('converts inline and block markup while preserving the original tables and code', () => {
   const table = '| a | b |\n| --- | :---: |\n| A \\| B | <b> |';
   const second = '| a |\n| --- |\n| b |';

@@ -128,3 +128,12 @@ test('accepts successful answers through the main-world claim and hands off on a
   assert.equal(await send('converter-received', converter, { id: reply.id }), true);
   assert.equal(await state(), undefined);
 });
+
+test('changing only the create-note button keeps the copy watcher registered', async () => {
+  await send('save-settings', options, { settings });
+  const registered = registration;
+  assert.ok(registered?.length);
+  assert.equal((await send('save-settings', options, { settings: { ...settings, showCreateNoteButton: false } })).ok, true);
+  assert.equal(registration, registered);
+  assert.equal((await chrome.storage.local.get('settings')).settings.showCreateNoteButton, false);
+});

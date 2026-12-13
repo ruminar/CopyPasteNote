@@ -102,11 +102,11 @@ export async function startTransfer(original, source, windowId, preview = false)
   await api.alarms.create(failureAlarm, { when: transfer.expiresAt });
   await save(transfer);
   if (preview) {
-    await handoff(transfer, '原文を受け取りました。「noteで記事作成」で転送できます。');
+    await handoff(transfer, 'コピーした原文を受け取りました。');
     return { ok: true };
   }
   if (!await api.permissions.contains(notePermission)) {
-    await handoff(transfer, 'noteへのアクセスが未許可です。「noteで記事作成」で許可するか、変換結果をコピーしてください。');
+    await handoff(transfer, 'noteへのアクセスが未許可です。変換結果をコピーして手動で貼り付けられます。');
     return { ok: true };
   }
   try {

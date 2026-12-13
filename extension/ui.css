@@ -21,6 +21,7 @@ textarea, .preview { width: 100%; border: 1px solid var(--line); border-radius: 
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 button, .button { display: inline-block; background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font: inherit; text-decoration: none; cursor: pointer; }
 button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+button[hidden] { display: none; }
 button:disabled { opacity: .5; cursor: default; }
 footer { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; min-height: 1.4rem; font-size: .88rem; }
 .options { max-width: 820px; }

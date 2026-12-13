@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, maxSourceLength, notePermission } from './settings.js';
+import { api, getSettings, maxSourceLength, notePermission, settingsKey } from './settings.js';
 import { convertMarkdown } from './markdown.js';
 
 const byId = (id) => document.getElementById(id);
@@ -78,7 +78,7 @@ copy.addEventListener('click', async () => {
 });
 
 send.addEventListener('click', async () => {
-  if (!render()?.html) return;
+  if (send.hidden || !render()?.html) return;
   const original = source.value;
   send.disabled = true;
   try {
@@ -114,8 +114,15 @@ async function receive() {
   }
 }
 
+async function syncButtonVisibility() {
+  const { settings } = await getSettings();
+  send.hidden = !settings.showCreateNoteButton;
+}
+
 api.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && ('transfer' in changes || 'transferNotice' in changes)) void receive();
+  if (area === 'local' && settingsKey in changes) void syncButtonVisibility();
 });
 window.addEventListener('focus', () => void receive());
+void syncButtonVisibility();
 void receive();
