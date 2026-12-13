@@ -17,7 +17,7 @@ const link = { removeAttribute(name) { assert.equal(name, 'href'); } };
 function element() {
   const handlers = {};
   return {
-    handlers, value: '', children: [], html: '',
+    handlers, value: '', children: [], html: '', style: {},
     addEventListener(type, callback) { handlers[type] = callback; },
     focus() {},
     replaceChildren(...nodes) { this.children = nodes; this.html = nodes.join(''); },
@@ -113,13 +113,16 @@ test('updates copy and preview immediately, keeps other open tabs independent, a
 });
 
 test('uses each visible destination format and URL after rich clipboard success, independently of preview', async () => {
-  settingsChanged({ copyTableFormat: 'code-block', destinations: [other, hidden, note] });
+  settingsChanged({ copyTableFormat: 'code-block', destinations: [{ ...other, color: '#008000' }, hidden, note] });
   const tab = await openConverter(4);
   const { elements } = tab;
   await copyFrom(tab);
   const codePreview = elements.get('preview').html;
   const buttons = elements.get('destinations').children;
   assert.deepEqual(buttons.map(({ textContent }) => textContent), ['<別の投稿先>', 'noteで記事作成']);
+  assert.deepEqual(buttons[0].style, { backgroundColor: '#008000', borderColor: '#008000', color: 'white' });
+  assert.deepEqual(buttons[1].style, {});
+  assert.notEqual(buttons[1].className, 'primary');
 
   let finishWrite;
   write = () => new Promise((resolve) => { finishWrite = resolve; });
@@ -182,6 +185,14 @@ test('rejects a stale unsafe URL and updates open tabs when settings change', as
   assert.equal(tabs.length, count);
   assert.equal(clipboard, before);
   assert.match(tab.elements.get('status').textContent, /URL/);
+  settingsChanged({ copyTableFormat: 'code-block', destinations: [{ ...note, color: '#ffff00' }] });
+  await setImmediate();
+  assert.deepEqual(tab.elements.get('destinations').children[0].style, {
+    backgroundColor: '#ffff00', borderColor: '#ffff00', color: 'black',
+  });
+  settingsChanged({ copyTableFormat: 'code-block', destinations: [note] });
+  await setImmediate();
+  assert.deepEqual(tab.elements.get('destinations').children[0].style, {});
   settingsChanged({ copyTableFormat: 'html-table', destinations: [] });
   await setImmediate();
   assert.deepEqual(tab.elements.get('destinations').children, []);

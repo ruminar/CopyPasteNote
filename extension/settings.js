@@ -8,8 +8,8 @@ export const defaults = Object.freeze({
   schemaVersion: 2,
   copyTableFormat: 'code-block',
   destinations: Object.freeze([
-    Object.freeze({ id: 'note', title: 'noteで記事作成', url: 'https://note.com/notes/new', tableFormat: 'code-block', visible: true }),
-    Object.freeze({ id: 'civitai', title: 'Civitaiで記事作成', url: 'https://civitai.com/articles/create', tableFormat: 'html-table', visible: false }),
+    Object.freeze({ id: 'note', title: 'noteで記事作成', url: 'https://note.com/notes/new', tableFormat: 'code-block', visible: true, color: '#008000' }),
+    Object.freeze({ id: 'civitai', title: 'Civitaiで記事作成', url: 'https://civitai.com/articles/create', tableFormat: 'html-table', visible: false, color: '#2563eb' }),
   ]),
 });
 
@@ -22,6 +22,12 @@ export function destinationUrl(value) {
   if (!/^https?:\/\//i.test(text) || /[\u0000-\u001f\u007f]/.test(text) || !URL.canParse(text)) return null;
   const url = new URL(text);
   return url.hostname && !url.username && !url.password ? url.href : null;
+}
+
+export function destinationColor(value = '') {
+  if (typeof value !== 'string') return null;
+  const color = value.trim().toLowerCase();
+  return color === '' || /^#[0-9a-f]{6}$/.test(color) ? color : null;
 }
 
 function destinationRowError(index, message) {
@@ -38,7 +44,11 @@ export function validateDestination(input, index) {
   if (!url) throw destinationRowError(index, '記事作成URLにHTTPまたはHTTPSの完全なURLを入力してください。');
   if (!tableFormats.includes(input.tableFormat)) throw destinationRowError(index, '表形式を確認してください。');
   if (typeof input.visible !== 'boolean') throw destinationRowError(index, 'ボタンの表示設定を確認してください。');
-  return { id: input.id.trim(), title, url, tableFormat: input.tableFormat, visible: input.visible };
+  const color = destinationColor(input.color);
+  if (color === null) {
+    throw destinationRowError(index, 'ボタンの色は #008000 のように指定してください。');
+  }
+  return { id: input.id.trim(), title, url, tableFormat: input.tableFormat, visible: input.visible, ...(color ? { color } : {}) };
 }
 
 export function validateDestinations(input) {

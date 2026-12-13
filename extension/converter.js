@@ -126,12 +126,27 @@ async function launch(destination) {
   }
 }
 
+function contrastingTextColor(color) {
+  const channels = [1, 3, 5].map((offset) => {
+    const srgb = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  });
+  const [red, green, blue] = channels;
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  // Black and white text have equal contrast at this luminance.
+  return luminance > Math.sqrt(0.05 * 1.05) - 0.05 ? 'black' : 'white';
+}
+
 function renderDestinations(destinations) {
   const buttons = destinations.filter((destination) => destination.visible).map((destination) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'primary';
     button.textContent = destination.title;
+    if (destination.color) {
+      button.style.backgroundColor = destination.color;
+      button.style.borderColor = destination.color;
+      button.style.color = contrastingTextColor(destination.color);
+    }
     button.addEventListener('click', () => launch(destination));
     return button;
   });

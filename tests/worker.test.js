@@ -73,6 +73,7 @@ function send(type, sender, data = {}) {
 test('uses the two defaults on a fresh install and migrates 0.1.0 settings just once', async () => {
   const fresh = await send('get-settings', converter);
   assert.deepEqual(fresh.settings, defaults);
+  assert.deepEqual(fresh.settings.destinations.map(({ color }) => color), ['#008000', '#2563eb']);
   assert.equal(saves, 0);
   session = { transfer: { original: '旧原文' }, transferNotice: '旧通知', watcherTabs: [2], 'converter:3': 4, unrelated: 9 };
   stored = { schemaVersion: 1, copyTableFormat: 'html-table', showCreateNoteButton: false, monitorEnabled: true,
@@ -88,15 +89,18 @@ test('uses the two defaults on a fresh install and migrates 0.1.0 settings just 
 });
 
 test('serializes independent settings updates and keeps an intentionally empty list', async () => {
+  const uncoloredNote = { ...defaults.destinations[0], visible: false };
+  delete uncoloredNote.color;
   const entries = [
-    { id: 'extra', title: '新しい投稿先', url: 'https://example.org/editor?mode=new#body', tableFormat: 'html-table', visible: true },
-    { ...defaults.destinations[0], visible: false },
+    { id: 'extra', title: '新しい投稿先', url: 'https://example.org/editor?mode=new#body', tableFormat: 'html-table', visible: true, color: '#008000' },
+    uncoloredNote,
   ];
   assert.deepEqual(await Promise.all([
     send('save-copy-table-format', converter, { copyTableFormat: 'code-block' }),
     send('save-destinations', options, { destinations: entries }),
   ]), [{ ok: true }, { ok: true }]);
   assert.deepEqual(stored.destinations, entries);
+  assert.deepEqual((await send('get-settings', converter)).settings.destinations, entries);
   assert.equal(stored.copyTableFormat, 'code-block');
   assert.deepEqual(await send('save-destinations', options, { destinations: [] }), { ok: true });
   assert.deepEqual((await send('get-settings', converter)).settings.destinations, []);
@@ -112,6 +116,10 @@ test('validates URL and row data, and rejects messages from other contexts', asy
   assert.throws(() => validateDestinations(duplicate), /投稿先2/);
   assert.throws(() => validateDestinations([{ ...defaults.destinations[0], title: '' }]), /タイトル/);
   assert.throws(() => validateDestinations([{ ...defaults.destinations[0], tableFormat: 'unsupported' }]), /表形式/);
+  for (const color of ['#080', '#008000; color: red', 'url(https://example.org/)', null]) {
+    assert.throws(() => validateDestinations([{ ...defaults.destinations[0], color }]), /ボタンの色/);
+  }
+  assert.equal(validateDestinations([{ ...defaults.destinations[0], color: ' ' }])[0].color, undefined);
   assert.equal(await send('save-destinations', converter, { destinations: duplicate }), null);
   assert.equal(await send('save-copy-table-format', options, { copyTableFormat: 'html-table' }), null);
   assert.equal(await send('get-settings', { ...converter, url: 'https://example.org/' }), null);

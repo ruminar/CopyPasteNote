@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, defaults, tableFormats, validateDestination, validateDestinations } from './settings.js';
+import { api, defaults, destinationColor, tableFormats, validateDestination, validateDestinations } from './settings.js';
 
 const byId = (id) => document.getElementById(id);
 const status = byId('status');
@@ -12,9 +12,9 @@ let rows = [];
 byId('version').textContent = api.runtime.getManifest().version;
 
 function readDraft() {
-  return rows.map(({ id, title, url, tableFormat, visible }) => (
-    { id, title: title.value, url: url.value, tableFormat: tableFormat.value, visible: visible.checked }
-  ));
+  return rows.map(({ id, title, url, tableFormat, visible, color }) => ({
+    id, title: title.value, url: url.value, tableFormat: tableFormat.value, visible: visible.checked, color: color.value,
+  }));
 }
 
 function renderRows(destinations) {
@@ -22,7 +22,8 @@ function renderRows(destinations) {
     const element = template.content.firstElementChild.cloneNode(true);
     const control = (name) => element.querySelector(`[name="${name}"]`);
     const row = { element, id: destination.id, title: control('title'), url: control('url'),
-      tableFormat: control('tableFormat'), visible: control('visible'), error: element.querySelector('.field-error') };
+      tableFormat: control('tableFormat'), visible: control('visible'), color: control('color'),
+      error: element.querySelector('.field-error') };
     const up = control('up');
     const down = control('down');
     const remove = control('remove');
@@ -34,6 +35,11 @@ function renderRows(destinations) {
     row.url.value = destination.url;
     row.tableFormat.value = destination.tableFormat;
     row.visible.checked = destination.visible;
+    row.color.value = destination.color ?? '';
+    const swatch = element.querySelector('.color-swatch');
+    const updateSwatch = () => { swatch.style.backgroundColor = destinationColor(row.color.value) ?? ''; };
+    row.color.addEventListener('input', updateSwatch);
+    updateSwatch();
     up.disabled = index === 0;
     down.disabled = index === destinations.length - 1;
     up.setAttribute('aria-label', `投稿先 ${number} を上へ移動`);
@@ -72,6 +78,7 @@ function restoreDraft(input) {
       url: typeof row?.url === 'string' ? row.url : '',
       tableFormat: tableFormats.includes(row?.tableFormat) ? row.tableFormat : defaults.copyTableFormat,
       visible: row?.visible === true,
+      color: typeof row?.color === 'string' ? row.color : '',
     };
   });
 }

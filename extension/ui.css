@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-:root { color-scheme: light dark; font: 16px/1.6 system-ui, Meiryo, sans-serif; --line: color-mix(in srgb, CanvasText 22%, Canvas); --accent: #087769; }
+:root { color-scheme: light dark; background: Canvas; font: 16px/1.6 system-ui, Meiryo, sans-serif; --line: color-mix(in srgb, CanvasText 22%, Canvas); --accent: #087769; }
 * { box-sizing: border-box; }
 body { margin: 0 auto; max-width: 1480px; padding: 0 clamp(16px, 4vw, 64px) 32px; }
 header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
@@ -43,6 +43,9 @@ fieldset:disabled { opacity: .65; }
 .destination-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 12px; }
 .destination-fields label { min-width: 0; }
 .destination input:not([type="checkbox"]), .destination select { display: block; width: 100%; margin-top: 4px; }
+.color-field { display: grid; grid-template-columns: minmax(0, 1fr) 2.5rem; gap: 8px; margin-top: 4px; }
+.destination .color-field input[name="color"] { margin-top: 0; }
+.color-swatch { background: Canvas; border: 1px solid var(--line); border-radius: 6px; }
 .check { display: flex; align-items: center; gap: 8px; align-self: end; }
 .field-error { color: CanvasText; margin: 8px 0 0; }
 @media (max-width: 720px) {
