@@ -64,6 +64,7 @@ test('waits for the note header and observes deferred paste without accepting di
   let headerVisibleAfterFocus = true;
   let onMutation;
   let pasteCount = 0;
+  let losesConstructorClipboardData = false;
   const visibleElement = { getClientRects: () => [{}], closest: () => null };
   const editor = {
     ...visibleElement,
@@ -92,7 +93,9 @@ test('waits for the note header and observes deferred paste without accepting di
     'getComputedStyle', 'MutationObserver',
     'args', `return (${noteBody.toString()})(...args)`);
   const bridge = (...args) => execute(window, new URL(editorUrl), { getEntriesByType: () => [{ name: initial }] }, document,
-    Transfer, class { constructor(_, options) { Object.assign(this, options); } }, class {
+    Transfer, class {
+      constructor(_, options) { this.clipboardData = losesConstructorClipboardData ? undefined : options.clipboardData; }
+    }, class {
     parseFromString() { return { body: { textContent: '本文', querySelector: () => null } }; }
   }, () => ({ visibility: 'visible' }), class {
     constructor(callback) { onMutation = callback; }
@@ -117,4 +120,10 @@ test('waits for the note header and observes deferred paste without accepting di
   assert.deepEqual(input, { 'text/html': '<p>本文</p>', 'text/plain': '本文' });
   assert.equal(bridge(editorUrl, '<p>再入力</p>', '再入力'), 'occupied');
   assert.equal(pasteCount, 1);
+
+  losesConstructorClipboardData = true;
+  bodyText = '';
+  assert.equal(await bridge(editorUrl, '<p>本文</p>', '本文', true), 'completed');
+  assert.deepEqual(input, { 'text/html': '<p>本文</p>', 'text/plain': '本文' });
+  assert.equal(pasteCount, 2);
 });

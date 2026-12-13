@@ -56,12 +56,12 @@ const chrome = globalThis.chrome = {
     getRegisteredContentScripts: async () => registration ?? [],
     unregisterContentScripts: async () => { registration = undefined; },
     registerContentScripts: async (scripts) => { registration = scripts; },
-    executeScript: async ({ target, files, func, args }) => {
+    executeScript: async ({ target, files, func, args, world }) => {
       if (files) targeted.push([target.tabId, files[0]]);
       if (func?.name === 'chatBridge') return [{ result: args[0] === 'claim' ? copiedAnswer : true }];
       if (func?.name === 'noteBody') {
         if (args.length === 1) return [{ result: noteReady ? 'ready' : 'waiting', documentId: noteDocumentId }];
-        inserts.push({ target, args });
+        inserts.push({ target, args, world });
         return [{ result: 'completed' }];
       }
       return [];
@@ -89,7 +89,7 @@ test('runs manual note transfer from the converter using one document-bound past
   navigate(note, editUrl);
   for (let index = 0; await state() && index < 12; index++) await setTimeout(85);
   assert.equal(await state(), undefined);
-  assert.deepEqual(inserts, [{ target: { tabId: note.id, documentIds: ['new-note'] }, args: [editUrl, '<h2>テスト</h2><p><strong>本文</strong></p>', 'テスト\n\n本文'] }]);
+  assert.deepEqual(inserts, [{ target: { tabId: note.id, documentIds: ['new-note'] }, args: [editUrl, '<h2>テスト</h2><p><strong>本文</strong></p>', 'テスト\n\n本文'], world: 'ISOLATED' }]);
 });
 
 test('observes Shift and exact paths and cancels a waiting automatic transfer when monitoring stops', async () => {
@@ -172,5 +172,20 @@ test('waits for the header on the first editor document and rejects a replacemen
   } finally {
     noteReady = true;
     noteDocumentId = 'new-note';
+  }
+});
+
+test('uses the page execution world for the Firefox clipboard event in the verified document', async () => {
+  chrome.runtime.getBrowserInfo = async () => ({ name: 'Firefox' });
+  try {
+    await send('manual-transfer', converter, { original: '**Firefox**' });
+    const note = tabs.get((await state()).noteTab);
+    navigate(note, editUrl);
+    for (let index = 0; await state() && index < 12; index++) await setTimeout(85);
+    assert.equal(await state(), undefined);
+    assert.deepEqual(inserts.at(-1), { target: { tabId: note.id, documentIds: ['new-note'] },
+      args: [editUrl, '<p><strong>Firefox</strong></p>', 'Firefox', true], world: 'MAIN' });
+  } finally {
+    delete chrome.runtime.getBrowserInfo;
   }
 });

@@ -14,7 +14,7 @@ export function noteDestination(value) {
 }
 
 // Serialized by scripting.executeScript, so this function is self-contained.
-export function noteBody(expectedUrl, html, plainText) {
+export function noteBody(expectedUrl, html, plainText, directClipboardData = false) {
   const atDestination = () => window.top === window && location.href === expectedUrl && location.origin === 'https://editor.note.com';
   if (!atDestination()) return 'changed';
   const initial = performance.getEntriesByType('navigation')[0]?.name;
@@ -56,7 +56,11 @@ export function noteBody(expectedUrl, html, plainText) {
   const readyToPaste = inspect();
   if (readyToPaste.state !== 'ready') return readyToPaste.state;
   if (readyToPaste.editor !== editor || document.activeElement !== editor) return 'waiting';
-  editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true, composed: true }));
+  const pasteOptions = { bubbles: true, cancelable: true, composed: true };
+  const paste = new ClipboardEvent('paste', directClipboardData ? pasteOptions : { ...pasteOptions, clipboardData: data });
+  // Firefox can expose an empty store when DataTransfer is passed through the constructor.
+  if (directClipboardData) Object.defineProperty(paste, 'clipboardData', { value: data });
+  editor.dispatchEvent(paste);
 
   function result() {
     if (!atDestination() || !editor.isConnected) return 'partial';

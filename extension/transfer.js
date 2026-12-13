@@ -231,8 +231,10 @@ async function pollTransfer() {
     return;
   }
   schedule(inputResultTimeout);
+  const firefox = typeof api.runtime.getBrowserInfo === 'function';
   void api.scripting.executeScript({ target: { tabId: tab.id, documentIds: [transfer.editorDocumentId] }, injectImmediately: true, func: noteBody,
-    args: [tab.url, html, plainText] }).then(([result]) => result?.result, () => null)
+    world: firefox ? 'MAIN' : 'ISOLATED', args: firefox ? [tab.url, html, plainText, true] : [tab.url, html, plainText] })
+    .then(([result]) => result?.result, () => null)
     .then((result) => serialized(() => finish(transfer.id, result))).catch(() => {});
 }
 
