@@ -139,20 +139,21 @@ test('drops the note citation label without a count only next to its icon', () =
   assert.equal(convertMarkdown(`${icon}\n\n${label}に投稿した。`).plainText, `${label}に投稿した。`);
 });
 
-test('places note citation URLs in separate paragraphs after the body and preserves their order and count', () => {
+test('places unique note citation URLs after each paragraph in first-seen order', () => {
   const href = 'https://note.com/example/n/n123?keep=1&utm_source=chatgpt.com&flag#part';
   const clean = 'https://note.com/example/n/n123?keep=1&flag#part';
+  const cleanHtml = clean.replace('&', '&amp;');
   const normal = `[note（ノート）](${href})`;
   const escaped = String.raw`[note（ノート）]\(https\://note.com/example/n/n123?keep=1\\&utm_source=chatgpt.com\\&flag\#part)`;
-  const last = '[note（ノート）](https://note.com/example/n/n456?utm_source=chatgpt.com)';
-  const lastUrl = 'https://note.com/example/n/n456';
+  const duplicate = '[note（ノート）](https://note.com/example/n/n123?utm_source=chatgpt.com&keep=1&flag#part)';
+  const other = normal.replace('#part', '#other');
   for (const badge of [normal, escaped]) {
-    assert.deepEqual(convertMarkdown(`**引用のある本文**${badge}${badge}。続き${last}。\n\n次の段落。`), {
-      html: `<p><strong>引用のある本文</strong>。続き。</p><p>${clean.replace('&', '&amp;')}</p><p>${clean.replace('&', '&amp;')}</p><p>${lastUrl}</p><p>次の段落。</p>`,
-      plainText: `引用のある本文。続き。\n${clean}\n${clean}\n${lastUrl}\n\n次の段落。`, warnings: [],
+    assert.deepEqual(convertMarkdown(`**引用のある本文**${badge}${badge}。続き${other}${duplicate}。\n\n次の段落${normal}。`), {
+      html: `<p><strong>引用のある本文</strong>。続き。</p><p>${cleanHtml}</p><p>${cleanHtml.replace('#part', '#other')}</p><p>次の段落。</p><p>${cleanHtml}</p>`,
+      plainText: `引用のある本文。続き。\n${clean}\n${clean.replace('#part', '#other')}\n\n次の段落。\n${clean}`, warnings: [],
     });
   }
-  assert.equal(convertMarkdown(last).html, `<p>${lastUrl}</p>`);
+  assert.equal(convertMarkdown(normal + duplicate).html, `<p>${cleanHtml}</p>`);
 });
 
 test('retains ordinary links and literal examples of note citations', () => {

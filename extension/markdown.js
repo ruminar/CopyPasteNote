@@ -170,7 +170,7 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
 
   function renderParagraph(tokens, iconUrl) {
     const values = [];
-    const citations = [];
+    const citations = new Set();
     let index = 0;
     while (index < tokens.length) {
       const label = iconUrl && citationLabelAt(tokens, index, iconUrl);
@@ -192,13 +192,14 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
       const citation = token.type === 'link' && noteCitationUrl(token.text, token.href);
       if (citation) {
         removeChatGptSource(citation);
-        citations.push(wrap('p', asText(citation.href)));
+        citations.add(citation.href);
       } else {
         values.push(inline(token));
       }
     }
     const body = combine(values);
-    const paragraphs = body.html.trim() ? [wrap('p', body), ...citations] : citations;
+    const paragraphs = body.html.trim() ? [wrap('p', body)] : [];
+    for (const url of citations) paragraphs.push(wrap('p', asText(url)));
     return { content: combine(paragraphs, '\n'), iconUrl };
   }
 
