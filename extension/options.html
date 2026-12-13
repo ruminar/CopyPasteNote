@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コピペnoteの設定</title>
+<link rel="stylesheet" href="ui.css">
+<body class="options">
+<header><h1>コピペnoteの設定</h1></header>
+<main>
+  <form id="form">
+    <label class="check"><input id="monitorEnabled" type="checkbox"> URL監視を有効にする</label>
+    <fieldset id="monitor-fields">
+      <label for="targetUrls">監視するURL（1行に1件）</label>
+      <textarea id="targetUrls" spellcheck="false" rows="5" placeholder="https://chatgpt.com/c/…"></textarea>
+      <label class="check"><input id="minLengthEnabled" type="checkbox"> 最小文字数を適用</label>
+      <label for="minLength">最小文字数</label> <input id="minLength" type="number" min="1" max="250000" step="1" required>
+      <label class="check"><input id="requireShift" type="checkbox"> コピー時にShiftを必須にする</label>
+      <label class="check"><input id="previewBeforeTransfer" type="checkbox"> noteを開く前に変換ウィンドウで確認する</label>
+    </fieldset>
+    <p class="hint">noteに入力した本文は、新規下書きとしてnoteに自動保存される場合があります。</p>
+    <div class="actions"><button class="primary" id="save" type="submit" disabled>設定を適用</button><button id="revoke" type="button">監視サイトの権限を解除</button></div>
+    <p role="status" id="status"></p><ul id="permissions" aria-label="監視サイトの権限"></ul>
+  </form>
+</main>
+<script type="module" src="options.js"></script>
+</body>
+</html>

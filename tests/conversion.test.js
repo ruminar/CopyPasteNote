@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { convertMarkdown } from '../dist/edge/markdown.js';
+import { matchesUrl, normalizeSettings, passesTrigger } from '../dist/edge/settings.js';
+import { noteBody, noteDestination } from '../dist/edge/note.js';
+
+test('converts inline and block markup while preserving the original tables and code', () => {
+  const table = '| a | b |\n| --- | :---: |\n| A \\| B | <b> |';
+  const second = '| a |\n| --- |\n| b |';
+  const source = `# Heading\n\n**太字**・*斜体*・~~取り消し~~  \n[リンク](https://example.org/)。\n\n${table}\n\n> 引用\n\n3. first\n4. second\n\n\`\`\`markdown\n${second}\n\`\`\`\n\n${second}\n\n---`;
+  const converted = convertMarkdown(source);
+  assert.match(converted.html, /^<h2>Heading<\/h2><p><strong>太字<\/strong>・<em>斜体<\/em>・<s>取り消し<\/s><br>/);
+  assert.match(converted.html, /href="https:\/\/example.org\/"/);
+  assert.ok(converted.html.includes(`<pre><code>${table.replace('<b>', '&lt;b&gt;')}</code></pre>`));
+  assert.match(converted.html, /<blockquote><p>引用<\/p><\/blockquote><ol start="3">/);
+  assert.equal(converted.html.split('<pre><code>').length - 1, 3);
+  assert.ok(converted.plainText.includes(table));
+  assert.ok(converted.plainText.includes('3. first\n4. second'));
+  assert.ok(converted.plainText.endsWith('---'));
+});
+
+test('escapes raw HTML, blocks media and executable links, and preserves readable text', () => {
+  const source = 'A &amp; B &#x1f642;\n\n<img src="https://example.org/p" onerror="alert(1)">\n\n' +
+    '![見本](https://example.org/image.png) [危険](javascript:alert%281%29) [相対](/foo)';
+  const { html, plainText, warnings } = convertMarkdown(source);
+  assert.match(html, /^<p>A &amp; B 🙂<\/p>/u);
+  assert.ok(!html.includes('<img') && !html.includes('href='));
+  assert.ok(html.includes('&lt;img'));
+  assert.match(plainText, /見本 \(https:\/\/example.org\/image.png\)/);
+  assert.equal(warnings.length, 3);
+});
+
+test('matches configured paths and counts Unicode code points without changing the source', () => {
+  const settings = normalizeSettings({ monitorEnabled: true, targetUrls: ['https://chatgpt.com/c/one?x=1', 'https://example.org/posts/*', 'https://chatgpt.com/c/one'], minLength: 3 });
+  assert.equal(settings.targetUrls.length, 2);
+  for (const url of ['https://chatgpt.com/c/one?q=2#title', 'https://example.org/posts/nested/path']) assert.ok(matchesUrl(url, settings.targetUrls));
+  for (const url of ['https://chatgpt.com/c/two', 'https://chatgpt.com.example.org/c/one', 'https://example.org/other']) assert.ok(!matchesUrl(url, settings.targetUrls));
+  for (const url of ['http://example.org/x', 'https://*.example.org/x', 'https://editor.note.com/new']) assert.throws(() => normalizeSettings({ targetUrls: [url] }));
+  assert.throws(() => normalizeSettings({ monitorEnabled: true }));
+  assert.ok(passesTrigger('  あ🙂い  ', true, settings));
+  assert.ok(!passesTrigger('あ🙂', true, settings) && !passesTrigger('あ🙂い', null, settings));
+});
+
+test('recognizes the official note navigation and rejects direct/reloaded editors and occupied drafts', () => {
+  const editorUrl = 'https://editor.note.com/notes/n123abc/edit/';
+  assert.equal(noteDestination('https://note.com/login?redirectPath=%2Fnotes%2Fnew'), 'login');
+  assert.equal(noteDestination('https://note.com/login?redirectPath=%2Fother'), 'other');
+  assert.equal(noteDestination(editorUrl), 'editor');
+  const window = {};
+  window.top = window;
+  let initial = editorUrl;
+  let bodyText = '';
+  let input;
+  const editor = {
+    get textContent() { return bodyText; },
+    querySelector: () => null, children: [], isConnected: true, focus() {},
+    dispatchEvent(event) { input = event.clipboardData.values; bodyText = '本文'; },
+  };
+  class Transfer {
+    values = {};
+    setData(key, value) { this.values[key] = value; }
+  }
+  const title = { value: '' };
+  const execute = new Function('window', 'location', 'performance', 'document', 'DataTransfer', 'ClipboardEvent',
+    'args', `return (${noteBody.toString()})(...args)`);
+  const bridge = (...args) => execute(window, new URL(editorUrl), { getEntriesByType: () => [{ name: initial }] }, {
+    querySelectorAll: (selector) => selector.startsWith('div.') ? [editor] : [title],
+    createElement: () => ({ content: { textContent: '本文', querySelector: () => null } }),
+  }, Transfer, class { constructor(_, options) { Object.assign(this, options); } }, args);
+  assert.equal(bridge(editorUrl), 'changed');
+  initial = 'https://editor.note.com/new';
+  title.value = '既存のタイトル';
+  assert.equal(bridge(editorUrl), 'occupied');
+  title.value = '';
+  assert.equal(bridge(editorUrl), 'ready');
+  assert.equal(bridge(editorUrl, '<p>本文</p>', '本文'), 'completed');
+  assert.deepEqual(input, { 'text/html': '<p>本文</p>', 'text/plain': '本文' });
+  assert.equal(bridge(editorUrl, '<p>再入力</p>', '再入力'), 'occupied');
+});

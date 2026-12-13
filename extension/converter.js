@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import { api, maxSourceLength, notePermission } from './settings.js';
+import { convertMarkdown } from './markdown.js';
+
+const byId = (id) => document.getElementById(id);
+const source = byId('source');
+const status = byId('status');
+const preview = byId('preview');
+const copy = byId('copy');
+const send = byId('send');
+let timer;
+let latestSource;
+let result;
+let receivedId;
+let receiving = false;
+
+function render() {
+  clearTimeout(timer);
+  const value = source.value;
+  if (value === latestSource) return result;
+  latestSource = value;
+  byId('count').textContent = `${Array.from(value).length.toLocaleString('ja-JP')}文字`;
+  try {
+    result = value.trim() && value.length <= maxSourceLength ? convertMarkdown(value) : null;
+    preview.innerHTML = result?.html ?? '';
+    for (const link of preview.querySelectorAll('a')) link.removeAttribute('href');
+    byId('warnings').textContent = value.length > maxSourceLength ? 'この原文は入力上限を超えています。' : (result?.warnings ?? []).join(' ');
+  } catch {
+    result = null;
+    preview.replaceChildren();
+    byId('warnings').textContent = 'Markdownを変換できませんでした。';
+  }
+  copy.disabled = send.disabled = !result?.html;
+  return result;
+}
+
+source.addEventListener('input', () => {
+  clearTimeout(timer);
+  if (source.value.trim() && source.value.length <= maxSourceLength) copy.disabled = send.disabled = false;
+  timer = setTimeout(render, 200);
+});
+byId('clear').addEventListener('click', () => { source.value = ''; status.textContent = ''; render(); source.focus(); });
+
+byId('paste').addEventListener('click', async () => {
+  try {
+    if (!await api.permissions.request({ permissions: ['clipboardRead'] })) throw Error();
+    const text = await navigator.clipboard.readText();
+    if (!text) { status.textContent = 'クリップボードにテキストがありません。'; return; }
+    const start = source.selectionStart;
+    const end = source.selectionEnd;
+    source.setRangeText(text, start, end, 'end');
+    render();
+    source.focus();
+  } catch {
+    status.textContent = '貼り付けボタンで読み取れませんでした。原文欄で Ctrl+V を使ってください。';
+  }
+});
+
+copy.addEventListener('click', async () => {
+  const value = render();
+  if (!value?.html) return;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([value.html], { type: 'text/html' }),
+      'text/plain': new Blob([value.plainText], { type: 'text/plain' }),
+    })]);
+    status.textContent = '装飾付きの変換結果をコピーしました。';
+  } catch {
+    if (!window.confirm('装飾付きでコピーできませんでした。プレーンテキストでコピーしますか？')) return;
+    try {
+      await navigator.clipboard.writeText(value.plainText);
+      status.textContent = 'プレーンテキストをコピーしました。';
+    } catch {
+      status.textContent = 'クリップボードに書き込めませんでした。';
+    }
+  }
+});
+
+send.addEventListener('click', async () => {
+  if (!render()?.html) return;
+  const original = source.value;
+  send.disabled = true;
+  try {
+    if (!await api.permissions.request(notePermission)) {
+      status.textContent = 'noteへのアクセスが許可されませんでした。「変換結果をコピー」から貼り付けできます。';
+      return;
+    }
+    const reply = await api.runtime.sendMessage({ type: 'manual-transfer', original });
+    status.textContent = reply?.error ?? 'noteの新規記事を開いています。';
+  } catch {
+    status.textContent = 'noteの新規記事を開けませんでした。';
+  } finally {
+    send.disabled = !result?.html;
+  }
+});
+
+async function receive() {
+  if (receiving) return;
+  receiving = true;
+  try {
+    const reply = await api.runtime.sendMessage({ type: 'converter-ready' });
+    if (reply?.notice) status.textContent = reply.notice;
+    if (!reply?.id || reply.id === receivedId) return;
+    source.value = reply.original;
+    render();
+    status.textContent = reply.reason;
+    receivedId = reply.id;
+    await api.runtime.sendMessage({ type: 'converter-received', id: reply.id });
+  } catch {
+    status.textContent = '転送状況を確認できませんでした。';
+  } finally {
+    receiving = false;
+  }
+}
+
+api.storage.onChanged.addListener((changes, area) => {
+  if (area === 'session' && ('transfer' in changes || 'transferNotice' in changes)) void receive();
+});
+window.addEventListener('focus', () => void receive());
+void receive();

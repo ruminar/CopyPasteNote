@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+:root { color-scheme: light dark; font: 16px/1.6 system-ui, Meiryo, sans-serif; --line: color-mix(in srgb, CanvasText 22%, Canvas); --accent: #087769; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1480px; padding: 0 clamp(16px, 4vw, 64px) 32px; }
+header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+h1 { font-size: 1.4rem; margin: 18px 0; letter-spacing: .02em; }
+.workspace { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+.pane { min-width: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
+.pane > h2, .pane > label, form > label { margin: 0; font-size: 1rem; font-weight: 650; }
+textarea, .preview { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 18px; background: Canvas; color: CanvasText; font: inherit; }
+.converter textarea, .preview { height: clamp(320px, 65vh, 850px); }
+.converter textarea { font-family: ui-monospace, Consolas, Meiryo, monospace; resize: none; }
+.preview { overflow: auto; overflow-wrap: anywhere; }
+.preview > :first-child { margin-top: 0; }
+.preview a { color: LinkText; text-decoration: underline; }
+.preview pre { overflow-x: auto; background: color-mix(in srgb, CanvasText 7%, Canvas); padding: 10px; }
+.preview blockquote { border-inline-start: 3px solid var(--line); margin-inline: 0; padding-inline: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+button, .button { display: inline-block; background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font: inherit; text-decoration: none; cursor: pointer; }
+button.primary { background: var(--accent); color: white; border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+footer { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; min-height: 2rem; font-size: .88rem; }
+.options { max-width: 820px; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; padding: 16px; }
+fieldset:disabled { opacity: .65; }
+fieldset textarea { display: block; margin-top: 5px; resize: vertical; }
+.check { display: block; margin: 10px 0; }
+.hint { font-size: .9rem; }
+@media (max-width: 720px) { .workspace { grid-template-columns: 1fr; } }

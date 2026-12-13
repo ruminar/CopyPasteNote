@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "コピペnote",
+  "version": "0.1.0",
+  "version_name": "0.1.0 Edge検証版",
+  "description": "Markdownを変換し、noteの新規記事下書きに転送します。",
+  "permissions": ["storage", "scripting", "alarms"],
+  "optional_permissions": ["clipboardRead"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "action": { "default_title": "コピペnoteを開く" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; img-src 'none'; connect-src 'none'; base-uri 'none';"
+  }
+}
