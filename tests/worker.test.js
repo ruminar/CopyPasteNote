@@ -131,13 +131,15 @@ test('accepts successful answers through the main-world claim and hands off on a
   assert.equal(await state(), undefined);
 });
 
-test('changing only the create-note button keeps the copy watcher registered', async () => {
+test('changing only conversion settings keeps the copy watcher registered', async () => {
   await send('save-settings', options, { settings });
   const registered = registration;
   assert.ok(registered?.length);
-  assert.equal((await send('save-settings', options, { settings: { ...settings, showCreateNoteButton: false } })).ok, true);
+  const updated = { ...settings, showCreateNoteButton: false, copyTableFormat: 'html-table' };
+  assert.equal((await send('save-settings', options, { settings: updated })).ok, true);
   assert.equal(registration, registered);
   assert.equal((await chrome.storage.local.get('settings')).settings.showCreateNoteButton, false);
+  assert.equal((await chrome.storage.local.get('settings')).settings.copyTableFormat, 'html-table');
 });
 
 test('waits for the header on the first editor document and rejects a replacement', async () => {
@@ -188,4 +190,23 @@ test('uses the page execution world for the Firefox clipboard event in the verif
   } finally {
     delete chrome.runtime.getBrowserInfo;
   }
+});
+
+test('uses code blocks for both note transfer paths when copies use HTML tables', async () => {
+  const table = '| Name | Value |\n| --- | --- |\n| A | 1 |';
+  const html = `<pre><code>${table}</code></pre>`;
+  await send('save-settings', options, { settings: { ...settings, copyTableFormat: 'html-table' } });
+  const before = inserts.length;
+
+  await send('manual-transfer', converter, { original: table });
+  navigate(tabs.get((await state()).noteTab), editUrl);
+  for (let index = 0; await state() && index < 12; index++) await setTimeout(85);
+  assert.equal(await state(), undefined);
+
+  await send('copy-observed', source, { kind: 'copy', timestamp: 100, shift: true, original: table });
+  navigate(tabs.get((await state()).noteTab), editUrl);
+  for (let index = 0; await state() && index < 12; index++) await setTimeout(85);
+  assert.equal(await state(), undefined);
+
+  assert.deepEqual(inserts.slice(before).map(({ args }) => args.slice(1)), [[html, table], [html, table]]);
 });

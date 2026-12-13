@@ -23,7 +23,7 @@ export function noteBody(expectedUrl, html, plainText, directClipboardData = fal
 
   const visible = (element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible' &&
     !element.closest('[inert], [aria-hidden="true"]');
-  const label = (text) => /^(下書き保存|下書きを保存|公開に進む|公開へ進む)$/.test((text ?? '').replace(/\s+/g, ''));
+  const label = (text) => /^(下書き保存|下書きを保存|公開設定|公開に進む|公開へ進む)$/.test((text ?? '').replace(/\s+/g, ''));
 
   function inspect() {
     if (!atDestination()) return { state: 'changed' };

@@ -6,10 +6,16 @@
 <link rel="icon" type="image/png" href="icons/icon32.png">
 <link rel="stylesheet" href="ui.css">
 <body class="options">
-<header><h1>コピペnoteの設定</h1></header>
+<header><h1>コピペnoteの設定</h1><span class="version">バージョン <span id="version"></span></span></header>
 <main>
   <form id="form">
     <label class="check"><input id="showCreateNoteButton" type="checkbox" checked> メインページに「noteで記事作成」ボタンを表示する</label>
+    <label for="copyTableFormat">コピー時の表の出力形式</label>
+    <select id="copyTableFormat" aria-describedby="copy-table-hint">
+      <option value="code-block">コードブロック</option>
+      <option value="html-table">HTMLテーブル</option>
+    </select>
+    <p class="hint" id="copy-table-hint">プレビューと変換結果のコピーに反映します。noteへの転送では表をコードブロックにします。</p>
     <label class="check"><input id="monitorEnabled" type="checkbox"> URL監視を有効にする</label>
     <fieldset id="monitor-fields">
       <label for="targetUrls">監視するURL（1行に1件）</label>
@@ -17,6 +23,7 @@
       <label class="check"><input id="minLengthEnabled" type="checkbox"> 最小文字数を適用</label>
       <label for="minLength">最小文字数</label> <input id="minLength" type="number" min="1" max="250000" step="1" required>
       <label class="check"><input id="requireShift" type="checkbox"> コピー時にShiftを必須にする</label>
+      <p class="hint" id="android-shift-hint" hidden>Androidでタップして自動転送を試す場合は、Shift必須のチェックを外してください。</p>
       <label class="check"><input id="previewBeforeTransfer" type="checkbox"> noteを開く前に変換ウィンドウで確認する</label>
     </fieldset>
     <p class="hint">noteに入力した本文は、新規下書きとしてnoteに自動保存される場合があります。</p>

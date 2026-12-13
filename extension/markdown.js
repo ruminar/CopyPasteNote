@@ -29,7 +29,7 @@ function combine(values, separator = '') {
   return { html: values.map((value) => value.html).join(''), plain: values.map((value) => value.plain).join(separator) };
 }
 
-export function convertMarkdown(source) {
+export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
   const warnings = new Set();
 
   function inline(token) {
@@ -63,6 +63,14 @@ export function convertMarkdown(source) {
     return combine(tokens.filter((token) => token.type !== 'space' && token.type !== 'def').map(block), '\n\n');
   }
 
+  function tableRow(cells, tag) {
+    const contents = cells.map((cell) => {
+      const alignment = ['left', 'center', 'right'].includes(cell.align) ? ` style="text-align: ${cell.align}"` : '';
+      return `<${tag}${alignment}>${combine(cell.tokens.map(inline)).html}</${tag}>`;
+    });
+    return `<tr>${contents.join('')}</tr>`;
+  }
+
   function block(token) {
     const children = () => combine((token.tokens ?? []).map(inline));
     switch (token.type) {
@@ -90,7 +98,13 @@ export function convertMarkdown(source) {
           }).join('\n'),
         };
       }
-      case 'table': return wrap('pre', wrap('code', asText(token.raw.replace(/\n+$/, ''))));
+      case 'table': {
+        const plain = token.raw.replace(/\n+$/, '');
+        if (tableFormat !== 'html-table') return wrap('pre', wrap('code', asText(plain)));
+        const header = tableRow(token.header, 'th');
+        const rows = token.rows.map((row) => tableRow(row, 'td')).join('');
+        return { plain, html: `<table><thead>${header}</thead><tbody>${rows}</tbody></table>` };
+      }
       case 'code': return wrap('pre', wrap('code', asText(token.text)));
       case 'hr': return { html: '<hr>', plain: '---' };
       case 'html': return wrap('p', inline(token));

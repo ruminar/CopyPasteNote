@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, getSettings, maxSourceLength, notePermission, settingsKey } from './settings.js';
+import { api, defaults, getSettings, maxSourceLength, notePermission, settingsKey } from './settings.js';
 import { convertMarkdown } from './markdown.js';
 
 const byId = (id) => document.getElementById(id);
@@ -11,6 +11,8 @@ const send = byId('send');
 let timer;
 let latestSource;
 let result;
+let copyTableFormat = defaults.copyTableFormat;
+let settingsRequest = 0;
 let receivedId;
 let receiving = false;
 
@@ -21,7 +23,7 @@ function render() {
   latestSource = value;
   byId('count').textContent = `${Array.from(value).length.toLocaleString('ja-JP')}文字`;
   try {
-    result = value.trim() && value.length <= maxSourceLength ? convertMarkdown(value) : null;
+    result = value.trim() && value.length <= maxSourceLength ? convertMarkdown(value, { tableFormat: copyTableFormat }) : null;
     const view = new DOMParser().parseFromString(result?.html ?? '', 'text/html').body;
     for (const link of view.querySelectorAll('a')) link.removeAttribute('href');
     preview.replaceChildren(...view.childNodes);
@@ -53,7 +55,7 @@ byId('paste').addEventListener('click', async () => {
     render();
     source.focus();
   } catch {
-    status.textContent = '貼り付けボタンで読み取れませんでした。原文欄で Ctrl+V を使ってください。';
+    status.textContent = '貼り付けボタンで読み取れませんでした。原文欄を選んで直接貼り付けてください。';
   }
 });
 
@@ -114,15 +116,22 @@ async function receive() {
   }
 }
 
-async function syncButtonVisibility() {
+async function syncConversionSettings() {
+  const request = ++settingsRequest;
   const { settings } = await getSettings();
+  if (request !== settingsRequest) return;
   send.hidden = !settings.showCreateNoteButton;
+  if (copyTableFormat !== settings.copyTableFormat) {
+    copyTableFormat = settings.copyTableFormat;
+    latestSource = undefined;
+    render();
+  }
 }
 
 api.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && ('transfer' in changes || 'transferNotice' in changes)) void receive();
-  if (area === 'local' && settingsKey in changes) void syncButtonVisibility();
+  if (area === 'local' && settingsKey in changes) void syncConversionSettings();
 });
 window.addEventListener('focus', () => void receive());
-void syncButtonVisibility();
+void syncConversionSettings();
 void receive();

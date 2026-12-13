@@ -12,6 +12,12 @@ test('defaults the create-note button to visible, including for existing setting
   assert.equal(normalizeSettings({ ...existing, showCreateNoteButton: false }).showCreateNoteButton, false);
 });
 
+test('defaults the table copy format for old settings and validates explicit formats', () => {
+  assert.equal(normalizeSettings({ schemaVersion: 1 }).copyTableFormat, 'code-block');
+  assert.equal(normalizeSettings({ copyTableFormat: 'html-table' }).copyTableFormat, 'html-table');
+  assert.throws(() => normalizeSettings({ copyTableFormat: 'arbitrary' }), /表の出力形式/);
+});
+
 test('converts inline and block markup while preserving the original tables and code', () => {
   const table = '| a | b |\n| --- | :---: |\n| A \\| B | <b> |';
   const second = '| a |\n| --- |\n| b |';
@@ -25,6 +31,18 @@ test('converts inline and block markup while preserving the original tables and 
   assert.ok(converted.plainText.includes(table));
   assert.ok(converted.plainText.includes('3. first\n4. second'));
   assert.ok(converted.plainText.endsWith('---'));
+});
+
+test('renders semantic HTML tables in copy mode and retains the Markdown table in plain text', () => {
+  const table = '| Name | Value |\n| --- | ---: |\n| **Bold** | A \\| B |\n| [link](javascript:alert%281%29) | <img src="https://example.org/image.png"> |';
+  const converted = convertMarkdown(`Before\n\n${table}\n\nAfter`, { tableFormat: 'html-table' });
+  assert.ok(converted.html.startsWith('<p>Before</p><table><thead><tr><th>Name</th><th style="text-align: right">Value</th></tr></thead><tbody>'));
+  assert.match(converted.html, /<tr><td><strong>Bold<\/strong><\/td><td style="text-align: right">A \| B<\/td><\/tr>/);
+  assert.match(converted.html, /&lt;img src=/);
+  assert.doesNotMatch(converted.html, /<img|href="javascript:/);
+  assert.ok(converted.html.endsWith('</tbody></table><p>After</p>'));
+  assert.equal(converted.plainText, `Before\n\n${table}\n\nAfter`);
+  assert.doesNotMatch(convertMarkdown(`\`\`\`markdown\n${table}\n\`\`\``, { tableFormat: 'html-table' }).html, /<table>/);
 });
 
 test('escapes raw HTML, blocks media and executable links, and preserves readable text', () => {

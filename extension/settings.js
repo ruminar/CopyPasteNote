@@ -4,7 +4,7 @@ export const settingsKey = 'settings';
 export const notePermission = { origins: ['https://note.com/*', 'https://editor.note.com/*'] };
 export const maxSourceLength = 250_000;
 export const defaults = Object.freeze({ schemaVersion: 1, monitorEnabled: false, targetUrls: [], minLengthEnabled: true,
-  minLength: 500, requireShift: true, previewBeforeTransfer: false, showCreateNoteButton: true });
+  minLength: 500, requireShift: true, previewBeforeTransfer: false, showCreateNoteButton: true, copyTableFormat: 'code-block' });
 
 export const booleanSettings = ['monitorEnabled', 'minLengthEnabled', 'requireShift', 'previewBeforeTransfer', 'showCreateNoteButton'];
 
@@ -32,13 +32,15 @@ export function normalizeSettings(input = {}) {
   }
   settings.targetUrls = parsePatterns(input.targetUrls ?? []);
   settings.minLength = input.minLength ?? defaults.minLength;
+  settings.copyTableFormat = input.copyTableFormat ?? defaults.copyTableFormat;
+  if (!['code-block', 'html-table'].includes(settings.copyTableFormat)) throw new Error('コピー時の表の出力形式を確認してください。');
   if (!Number.isSafeInteger(settings.minLength) || settings.minLength < 1 || settings.minLength > maxSourceLength) throw new Error('最小文字数を確認してください。');
   if (settings.monitorEnabled && !settings.targetUrls.length) throw new Error('監視対象のURLを1件以上入力してください。');
   return settings;
 }
 
-export function onlyButtonVisibilityChanged(previous, next) {
-  return previous.showCreateNoteButton !== next.showCreateNoteButton &&
+export function onlyConversionSettingsChanged(previous, next) {
+  return (previous.showCreateNoteButton !== next.showCreateNoteButton || previous.copyTableFormat !== next.copyTableFormat) &&
     booleanSettings.every((key) => key === 'showCreateNoteButton' || previous[key] === next[key]) &&
     previous.minLength === next.minLength && previous.targetUrls.length === next.targetUrls.length &&
     previous.targetUrls.every((url, index) => url === next.targetUrls[index]);

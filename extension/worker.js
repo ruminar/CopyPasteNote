@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, getSettings, hostPermission, matchesUrl, normalizeSettings, onlyButtonVisibilityChanged, originsFor, passesTrigger,
+import { api, getSettings, hostPermission, matchesUrl, normalizeSettings, onlyConversionSettingsChanged, originsFor, passesTrigger,
   settingsKey, validSource } from './settings.js';
 import { chatBridge } from './chat.js';
 import { cancelInactive, converterReady, converterReceived, converterUrl, noteTabClosed, notify, observeNoteNavigation,
@@ -113,7 +113,7 @@ async function applySettings(input) {
   const settings = normalizeSettings(input);
   const { settings: previous } = await getSettings();
   await api.storage.local.set({ [settingsKey]: settings });
-  if (onlyButtonVisibilityChanged(previous, settings)) return { ok: true };
+  if (onlyConversionSettingsChanged(previous, settings)) return { ok: true };
   await serialized(cancelInactive);
   const unused = originsFor(previous.targetUrls).filter((origin) => !originsFor(settings.targetUrls).includes(origin));
   if (unused.length) await api.permissions.remove({ origins: unused });

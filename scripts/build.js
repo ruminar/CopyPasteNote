@@ -34,17 +34,19 @@ if (![16, 32, 48, 128].every((size) => frames.has(size))) throw new Error('ICO�
 const iconPath = (size) => `icons/icon${size}.png`;
 const icons = Object.fromEntries([...frames.keys()].map((size) => [size, iconPath(size)]));
 const action = { ...manifest.action, default_icon: { 16: icons[16], 32: icons[32] } };
-const chromium = { ...manifest, icons, action };
+const shared = { ...manifest, icons, action };
+const chromium = { ...shared, version_name: `${manifest.version} Edge検証版` };
+const minimumFirefox = '153.0';
 const firefox = {
-  ...chromium,
-  version_name: `${manifest.version} Firefox検証版`,
+  ...shared,
   background: { scripts: ['worker.js'], type: 'module' },
   browser_specific_settings: {
     gecko: {
       id: 'copypastenote@ruminar',
-      strict_min_version: '153.0',
+      strict_min_version: minimumFirefox,
       data_collection_permissions: { required: ['none'] },
     },
+    gecko_android: { strict_min_version: minimumFirefox },
   },
 };
 
@@ -61,7 +63,7 @@ async function build(browser, metadata) {
     cp(new URL('node_modules/marked/lib/marked.esm.js', root), new URL('marked.esm.js', vendor)),
     ...[...frames].map(([size, image]) => writeFile(new URL(iconPath(size), output), image)),
   ]);
-  console.log(`${metadata.version_name}: dist/${browser}`);
+  console.log(`${metadata.name} ${metadata.version}: dist/${browser}`);
 }
 
 await Promise.all([build('edge', chromium), build('firefox', firefox)]);

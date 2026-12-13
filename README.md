@@ -16,11 +16,19 @@ Markdownをnoteの記事編集画面で使える装飾付き本文に変換す�
 1. `about:debugging#/runtime/this-firefox` を開きます。
 2. 「一時的なアドオンを読み込む」を選び、`dist/firefox/manifest.json` を指定します。一時アドオンはFirefoxを再起動すると解除されます。
 
+### Android版Firefox 153以降
+
+デスクトップ版Firefoxと同じ `dist/firefox` を使います。Android端末での一時読み込みには、PCから `web-ext run -t firefox-android --source-dir dist/firefox` を実行します。端末の接続と詳細は[Mozillaの開発手順](https://extensionworkshop.com/documentation/develop/developing-extensions-for-firefox-for-android/)を参照してください。
+
+Firefoxの拡張機能メニューから「コピペnote」を開き、変換とコピー、ブラウザ内のnoteへの貼り付けを確認します。ChatGPTの回答ボタンをタップして転送を試す場合は、設定の「コピー時にShiftを必須にする」をオフにします。Androidでの実機確認は未実施です。note公式がAndroidのブラウザとして案内している推奨環境はGoogle Chromeです。 [noteの推奨環境](https://www.help-note.com/hc/ja/articles/360008947573)
+
 ### 共通の確認手順
 
 ツールバーの拡張機能メニューから「コピペnote」を開きます。原文欄に下の試験文を入れ、「変換結果をコピー」でnoteに手動貼り付けするか、「noteで記事作成」で新規記事への入力を確認します。記事作成にはnoteへのアクセス許可が必要です。
 
 「メインページに『noteで記事作成』ボタンを表示する」の初期値はONです。変換とコピーだけを使う場合は、設定でチェックを外して「設定を適用」を押すと、開いている変換画面でもボタンが非表示になります。
+
+「コピー時の表の出力形式」は既定で「コードブロック」です。HTMLの表を扱えるエディタへ貼り付ける場合は「HTMLテーブル」を選んで設定を適用します。選択はプレビューと「変換結果をコピー」に反映されます。「noteで記事作成」と自動転送では、表の原文をコードブロックにして送ります。
 
 ```markdown
 ## 動作確認
@@ -40,7 +48,7 @@ Markdownをnoteの記事編集画面で使える装飾付き本文に変換す�
 
 Node.js 20以上で `npm ci`、`npm run build` を実行すると `dist/edge` と `dist/firefox` に展開済み拡張ができます。アイコンは `icons/app.ico` 内のPNGを抽出して同梱します。`npm test` でビルドとテストを実行します。
 
-Edge・Firefox向けの動作確認版です。変換と転送は自動テスト済みです。動作確認版のnote・ChatGPTとの結合試験は未実施です。先行検証と実装後の確認状況は[検証記録](spec/verification/0.1.0-results.md)を参照してください。
+Edge・Firefox（デスクトップ・Android）向けの動作確認版です。設定画面に、読み込んだ拡張機能のバージョン番号が表示されます。変換画面と設定画面のライト／ダーク配色は、ブラウザに適用されている配色設定に従います。先行検証と実装後の確認状況は[検証記録](spec/verification/0.1.0-results.md)を参照してください。
 
 ## ライセンス
 
