@@ -17,10 +17,9 @@ async function loadOriginal() {
   const source = document.getElementById('recovery-source');
   source.value = transfer.original;
   if (source.value !== sample.original) throw new Error('受け取った原文と試験原文が一致しません。');
-  const receipt = await getRecovery('received');
-  if (!receipt.removed) throw new Error('一時領域の原文を破棄できません。');
 
-  stateOutput.textContent = `${transfer.reason}で転送を中止しました。Markdown原文は試験原文と一致し、一時領域からは破棄しました。`;
+  const status = `${transfer.reason}で転送を中止しました。Markdown原文は試験原文と一致しました。`;
+  stateOutput.textContent = status;
   copyButton.disabled = false;
   copyButton.addEventListener('click', async () => {
     try {
@@ -33,6 +32,14 @@ async function loadOriginal() {
       copyOutput.textContent = `コピーできませんでした。${error.message}`;
     }
   });
+
+  try {
+    const receipt = await getRecovery('received');
+    if (!receipt.removed) throw new Error('破棄の応答がありません。');
+    stateOutput.textContent = `${status}一時領域から原文を破棄しました。`;
+  } catch {
+    stateOutput.textContent = `${status}一時領域からの破棄を確認できませんでした。`;
+  }
 }
 
 void loadOriginal().catch((error) => { stateOutput.textContent = error.message; });

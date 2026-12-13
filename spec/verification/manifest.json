@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "コピペnote 先行検証用",
   "version": "0.0.1",
-  "description": "noteへの合成貼り付け、ChatGPTのコピー、公開URLでの権限と監視停止を検証します。",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "optional_host_permissions": ["https://www.iana.org/*"],
+  "description": "noteへの貼り付けと転送失敗時の復旧、ChatGPTのコピー、権限と監視停止を検証します。",
+  "permissions": ["activeTab", "alarms", "scripting", "storage"],
+  "optional_host_permissions": ["https://www.iana.org/*", "https://note.com/*", "https://editor.note.com/*"],
   "background": { "service_worker": "monitor-probe-worker.js" },
   "action": { "default_popup": "note-probe.html" }
 }
