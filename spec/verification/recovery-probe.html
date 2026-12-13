@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>P-08 失敗時の復旧試験</title>
+<h1>P-08 失敗時の復旧試験</h1>
+<p><button id="start-login" type="button">未ログイン試験を開始</button> <button id="start-missing" type="button">本文欄未検出試験を開始</button></p>
+<form id="login-result" hidden>
+  <label>InPrivateの新規記事作成で確認したnoteのログインURL <input id="redirect-url" type="url" required size="65"></label>
+  <button>未ログインとして復旧へ進む</button>
+</form>
+<p id="p08-status" role="status"></p>
+<script src="recovery-probe-ui.js"></script>
+</html>

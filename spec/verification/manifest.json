@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "コピペnote 先行検証用",
+  "version": "0.0.1",
+  "description": "noteへの合成貼り付け、ChatGPTのコピー、公開URLでの権限と監視停止を検証します。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["https://www.iana.org/*"],
+  "background": { "service_worker": "monitor-probe-worker.js" },
+  "action": { "default_popup": "note-probe.html" }
+}
