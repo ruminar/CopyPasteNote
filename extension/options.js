@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, defaults, destinationColor, tableFormats, validateDestination, validateDestinations } from './settings.js';
+import { api, defaults, destinationColor, destinationDisplayOrder, tableFormats,
+  validateDestination, validateDestinations } from './settings.js';
 
 const byId = (id) => document.getElementById(id);
 const status = byId('status');
@@ -12,8 +13,9 @@ let rows = [];
 byId('version').textContent = api.runtime.getManifest().version;
 
 function readDraft() {
-  return rows.map(({ id, title, url, tableFormat, visible, color }) => ({
-    id, title: title.value, url: url.value, tableFormat: tableFormat.value, visible: visible.checked, color: color.value,
+  return rows.map(({ id, title, url, tableFormat, visible, color, displayOrder }) => ({
+    id, title: title.value, url: url.value, tableFormat: tableFormat.value, visible: visible.checked,
+    color: color.value, displayOrder: displayOrder.value,
   }));
 }
 
@@ -23,30 +25,24 @@ function renderRows(destinations) {
     const control = (name) => element.querySelector(`[name="${name}"]`);
     const row = { element, id: destination.id, title: control('title'), url: control('url'),
       tableFormat: control('tableFormat'), visible: control('visible'), color: control('color'),
-      error: element.querySelector('.field-error') };
-    const up = control('up');
-    const down = control('down');
+      displayOrder: control('displayOrder'), error: element.querySelector('.field-error') };
     const remove = control('remove');
     const number = index + 1;
     element.querySelector('legend').textContent = `投稿先 ${number}`;
     row.error.id = `destination-error-${number}`;
     element.setAttribute('aria-describedby', row.error.id);
+    row.displayOrder.setAttribute('aria-describedby', row.error.id);
     row.title.value = destination.title;
     row.url.value = destination.url;
     row.tableFormat.value = destination.tableFormat;
     row.visible.checked = destination.visible;
     row.color.value = destination.color ?? '';
+    row.displayOrder.value = destination.displayOrder;
     const swatch = element.querySelector('.color-swatch');
     const updateSwatch = () => { swatch.style.backgroundColor = destinationColor(row.color.value) ?? ''; };
     row.color.addEventListener('input', updateSwatch);
     updateSwatch();
-    up.disabled = index === 0;
-    down.disabled = index === destinations.length - 1;
-    up.setAttribute('aria-label', `投稿先 ${number} を上へ移動`);
-    down.setAttribute('aria-label', `投稿先 ${number} を下へ移動`);
     remove.setAttribute('aria-label', `投稿先 ${number} を削除`);
-    up.addEventListener('click', () => moveRow(index, -1));
-    down.addEventListener('click', () => moveRow(index, 1));
     remove.addEventListener('click', () => {
       const draft = readDraft();
       draft.splice(index, 1);
@@ -56,15 +52,6 @@ function renderRows(destinations) {
     return row;
   });
   list.replaceChildren(...rows.map(({ element }) => element));
-}
-
-function moveRow(index, offset) {
-  const draft = readDraft();
-  const next = index + offset;
-  [draft[index], draft[next]] = [draft[next], draft[index]];
-  renderRows(draft);
-  const control = rows[next].element.querySelector(offset < 0 ? '[name="up"]' : '[name="down"]');
-  (control.disabled ? rows[next].title : control).focus();
 }
 
 function restoreDraft(input) {
@@ -79,13 +66,20 @@ function restoreDraft(input) {
       tableFormat: tableFormats.includes(row?.tableFormat) ? row.tableFormat : defaults.copyTableFormat,
       visible: row?.visible === true,
       color: typeof row?.color === 'string' ? row.color : '',
+      displayOrder: ['string', 'number'].includes(typeof row?.displayOrder) ? String(row.displayOrder) : '',
     };
   });
 }
 
 add.addEventListener('click', () => {
   const draft = readDraft();
-  draft.push({ id: crypto.randomUUID(), title: '', url: '', tableFormat: defaults.copyTableFormat, visible: true });
+  let maximum = 0n;
+  for (const { displayOrder } of draft) {
+    const value = BigInt(destinationDisplayOrder(displayOrder) ?? '0');
+    if (value > maximum) maximum = value;
+  }
+  draft.push({ id: crypto.randomUUID(), title: '', url: '', tableFormat: defaults.copyTableFormat,
+    visible: true, displayOrder: String(maximum + 10n) });
   renderRows(draft);
   rows.at(-1).title.focus();
 });
@@ -96,6 +90,8 @@ byId('form').addEventListener('submit', async (event) => {
   const draft = readDraft();
   let firstInvalid;
   for (const [index, row] of rows.entries()) {
+    const orderInvalid = destinationDisplayOrder(draft[index].displayOrder) === null;
+    row.displayOrder.setAttribute('aria-invalid', String(orderInvalid));
     try {
       validateDestination(draft[index], index);
       row.error.hidden = true;
@@ -103,20 +99,22 @@ byId('form').addEventListener('submit', async (event) => {
     } catch (error) {
       row.error.textContent = error.message;
       row.error.hidden = false;
-      firstInvalid ??= row;
+      firstInvalid ??= orderInvalid ? row.displayOrder : row.title;
     }
   }
   if (firstInvalid) {
     status.textContent = '入力内容を確認してください。';
-    firstInvalid.title.focus();
+    firstInvalid.focus();
     return;
   }
 
   save.disabled = add.disabled = true;
   for (const { element } of rows) element.disabled = true;
   try {
-    const reply = await api.runtime.sendMessage({ type: 'save-destinations', destinations: validateDestinations(draft) });
+    const destinations = validateDestinations(draft);
+    const reply = await api.runtime.sendMessage({ type: 'save-destinations', destinations });
     if (!reply?.ok) throw new Error(reply?.error ?? '設定を適用できませんでした。');
+    renderRows(destinations);
     status.textContent = '設定を適用しました。';
   } catch (error) {
     status.textContent = error.message;

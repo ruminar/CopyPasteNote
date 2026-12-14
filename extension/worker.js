@@ -10,13 +10,13 @@ const openingTabs = new Map();
 function withSettings(task) {
   const next = settingsQueue.then(async () => {
     const loaded = await readSettings();
-    if (loaded.migrated) {
+    if (loaded.clearLegacySession) {
       const previous = await api.storage.session.get(null);
       const obsolete = Object.keys(previous).filter((key) =>
         ['transfer', 'transferNotice', 'watcherTabs'].includes(key) || key.startsWith('converter:'));
       if (obsolete.length) await api.storage.session.remove(obsolete);
-      await api.storage.local.set({ [settingsKey]: loaded.settings });
     }
+    if (loaded.migrated) await api.storage.local.set({ [settingsKey]: loaded.settings });
     return task(loaded);
   });
   settingsQueue = next.catch(() => {});

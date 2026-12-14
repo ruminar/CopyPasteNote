@@ -15,7 +15,7 @@ function control() {
 
 function destinationRow() {
   const controls = Object.fromEntries(
-    ['title', 'url', 'tableFormat', 'visible', 'color', 'up', 'down', 'remove'].map((name) => [name, control()]),
+    ['title', 'url', 'tableFormat', 'visible', 'color', 'displayOrder', 'remove'].map((name) => [name, control()]),
   );
   const legend = control();
   const error = control();
@@ -31,13 +31,13 @@ function destinationRow() {
   };
 }
 
-test('edits and validates draft destinations, preserves their order, and closes without applying', async () => {
+test('validates draft destinations, sorts after applying, and closes without applying', async () => {
   const ids = ['status', 'save', 'close', 'add-destination', 'destination-list', 'destination-row', 'version', 'form'];
   const elements = new Map(ids.map((id) => [id, control()]));
   elements.get('destination-row').content = { firstElementChild: { cloneNode: destinationRow } };
   const original = [
-    { id: 'note', title: 'noteで記事作成', url: 'https://note.com/notes/new', tableFormat: 'code-block', visible: true },
-    { id: 'civitai', title: 'Civitaiで記事作成', url: 'https://civitai.com/articles/create', tableFormat: 'html-table', visible: false, color: '#2563eb' },
+    { id: 'note', title: 'noteで記事作成', url: 'https://note.com/notes/new', tableFormat: 'code-block', visible: true, displayOrder: '10' },
+    { id: 'civitai', title: 'Civitaiで記事作成', url: 'https://civitai.com/articles/create', tableFormat: 'html-table', visible: false, color: '#2563eb', displayOrder: '20' },
   ];
   const saved = [];
   const closedTabs = [];
@@ -61,13 +61,14 @@ test('edits and validates draft destinations, preserves their order, and closes 
   const click = (id) => elements.get(id).handlers.get('click')();
   const submit = () => elements.get('form').handlers.get('submit')({ preventDefault() {} });
   assert.equal(elements.get('version').textContent, '0.1.1');
-  assert.equal(rows()[0].controls.up.disabled, true);
-  assert.equal(rows()[1].controls.down.disabled, true);
+  assert.deepEqual(rows().map(({ controls }) => controls.displayOrder.value), ['10', '20']);
   assert.equal(rows()[0].controls.color.value, '');
   assert.equal(rows()[0].swatch.style.backgroundColor, '');
   assert.equal(rows()[1].swatch.style.backgroundColor, '#2563eb');
+  rows()[0].controls.displayOrder.value = '40';
   await click('add-destination');
   assert.equal(rows().length, 3);
+  assert.equal(rows()[2].controls.displayOrder.value, '50');
   assert.equal(rows()[2].controls.title.focused, true);
   rows()[2].controls.title.value = 'Custom';
   rows()[2].controls.url.value = 'javascript:alert(1)';
@@ -96,21 +97,33 @@ test('edits and validates draft destinations, preserves their order, and closes 
 
   typeColor(' #00AA00 ');
   assert.equal(rows()[2].swatch.style.backgroundColor, '#00aa00');
+  rows()[2].controls.displayOrder.value = '';
+  await submit();
+  assert.equal(saved.length, 0);
+  assert.equal(rows()[2].controls.displayOrder.focused, true);
+  assert.match(rows()[2].error.textContent, /表示順/);
+
+  rows()[2].controls.displayOrder.value = '0';
   rows()[2].controls.tableFormat.value = 'html-table';
   rows()[1].controls.visible.checked = true;
-  rows()[2].controls.up.handlers.get('click')();
   rows()[0].controls.remove.handlers.get('click')();
-  assert.deepEqual(rows().map(({ controls }) => controls.title.value), [' Custom ', original[1].title]);
-  assert.deepEqual(rows().map(({ swatch }) => swatch.style.backgroundColor), ['#00aa00', '#2563eb']);
+  assert.deepEqual(rows().map(({ controls }) => controls.title.value), [original[1].title, ' Custom ']);
   await submit();
   assert.match(saved[0][0].id, /^[\da-f-]{36}$/);
   assert.deepEqual(saved[0], [
-    { id: saved[0][0].id, title: 'Custom', url: 'https://example.org/create?q=1#edit', tableFormat: 'html-table', visible: true, color: '#00aa00' },
+    { id: saved[0][0].id, title: 'Custom', url: 'https://example.org/create?q=1#edit', tableFormat: 'html-table', visible: true, color: '#00aa00', displayOrder: '0' },
     { ...original[1], visible: true },
   ]);
+  assert.deepEqual(rows().map(({ controls }) => controls.title.value), ['Custom', original[1].title]);
+  assert.deepEqual(rows().map(({ swatch }) => swatch.style.backgroundColor), ['#00aa00', '#2563eb']);
   assert.equal(elements.get('status').textContent, '設定を適用しました。');
 
-  rows()[0].controls.title.value = 'unapplied';
+  rows()[1].controls.displayOrder.value = '9007199254740993';
+  await click('add-destination');
+  assert.equal(rows()[2].controls.displayOrder.value, '9007199254741003');
+  while (rows().length > 0) rows()[0].controls.remove.handlers.get('click')();
+  await click('add-destination');
+  assert.equal(rows()[0].controls.displayOrder.value, '10');
   await click('close');
   assert.deepEqual(closedTabs, [42]);
   assert.equal(saved.length, 1);

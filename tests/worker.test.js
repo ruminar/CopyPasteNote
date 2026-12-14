@@ -74,6 +74,7 @@ test('uses the two defaults on a fresh install and migrates 0.1.0 settings just 
   const fresh = await send('get-settings', converter);
   assert.deepEqual(fresh.settings, defaults);
   assert.deepEqual(fresh.settings.destinations.map(({ color }) => color), ['#008000', '#2563eb']);
+  assert.deepEqual(fresh.settings.destinations.map(({ displayOrder }) => displayOrder), ['10', '20']);
   assert.equal(saves, 0);
   session = { transfer: { original: '旧原文' }, transferNotice: '旧通知', watcherTabs: [2], 'converter:3': 4, unrelated: 9 };
   stored = { schemaVersion: 1, copyTableFormat: 'html-table', showCreateNoteButton: false, monitorEnabled: true,
@@ -88,11 +89,47 @@ test('uses the two defaults on a fresh install and migrates 0.1.0 settings just 
   assert.equal(saves, 1);
 });
 
+test('migrates existing destinations in their saved order once', async () => {
+  const destinations = [defaults.destinations[1], defaults.destinations[0],
+    { ...defaults.destinations[0], id: 'another', title: '別の投稿先' }];
+  const oldDestinations = destinations.map(({ displayOrder, ...destination }) => destination);
+  stored = { schemaVersion: 2, copyTableFormat: 'html-table', destinations: oldDestinations };
+  session = { transferNotice: 'keep' };
+  const previousSaves = saves;
+  const expected = oldDestinations.map((destination, index) => ({ ...destination, displayOrder: String((index + 1) * 10) }));
+  const loaded = await send('get-settings', options);
+  assert.deepEqual(loaded.settings.destinations, expected);
+  assert.deepEqual(stored.destinations, expected);
+  assert.deepEqual((await send('get-settings', converter)).settings.destinations, expected);
+  assert.deepEqual(session, { transferNotice: 'keep' });
+  assert.equal(saves, previousSaves + 1);
+});
+
+test('sorts display order numerically and preserves values and the order of ties', async () => {
+  const first = { ...defaults.destinations[0], displayOrder: '25' };
+  const tied = { ...defaults.destinations[1], displayOrder: '025' };
+  const atZero = { ...first, id: 'zero', displayOrder: '0' };
+  const large = { ...first, id: 'large', displayOrder: '9007199254740992' };
+  const larger = { ...first, id: 'larger', displayOrder: '9007199254740993' };
+  assert.deepEqual(await send('save-destinations', options, {
+    destinations: [larger, first, atZero, tied, large],
+  }), { ok: true });
+  const expected = [atZero, first, tied, large, larger];
+  assert.deepEqual(stored.destinations, expected);
+  assert.deepEqual((await send('get-settings', converter)).settings.destinations, expected);
+  assert.deepEqual((await send('get-settings', options)).settings.destinations, expected);
+
+  assert.match((await send('save-destinations', options, {
+    destinations: [{ ...first, displayOrder: '' }],
+  })).error, /表示順/);
+  assert.deepEqual(stored.destinations, expected);
+});
+
 test('serializes independent settings updates and keeps an intentionally empty list', async () => {
   const uncoloredNote = { ...defaults.destinations[0], visible: false };
   delete uncoloredNote.color;
   const entries = [
-    { id: 'extra', title: '新しい投稿先', url: 'https://example.org/editor?mode=new#body', tableFormat: 'html-table', visible: true, color: '#008000' },
+    { id: 'extra', title: '新しい投稿先', url: 'https://example.org/editor?mode=new#body', tableFormat: 'html-table', visible: true, color: '#008000', displayOrder: '5' },
     uncoloredNote,
   ];
   assert.deepEqual(await Promise.all([
@@ -116,6 +153,9 @@ test('validates URL and row data, and rejects messages from other contexts', asy
   assert.throws(() => validateDestinations(duplicate), /投稿先2/);
   assert.throws(() => validateDestinations([{ ...defaults.destinations[0], title: '' }]), /タイトル/);
   assert.throws(() => validateDestinations([{ ...defaults.destinations[0], tableFormat: 'unsupported' }]), /表形式/);
+  for (const displayOrder of ['', '   ', '-1', '1.5', '1e2', 'invalid', null, undefined]) {
+    assert.throws(() => validateDestinations([{ ...defaults.destinations[0], displayOrder }]), /表示順/);
+  }
   for (const color of ['#080', '#008000; color: red', 'url(https://example.org/)', null]) {
     assert.throws(() => validateDestinations([{ ...defaults.destinations[0], color }]), /ボタンの色/);
   }
