@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { mockI18n } from './i18n-fixture.js';
 
 function control() {
   const handlers = new Map();
@@ -42,8 +43,9 @@ test('validates draft destinations, sorts after applying, and closes without app
   const saved = [];
   const closedTabs = [];
   let tab = { id: 42 };
-  globalThis.document = { getElementById: (id) => elements.get(id) };
+  globalThis.document = { getElementById: (id) => elements.get(id), documentElement: {}, querySelectorAll: () => [] };
   globalThis.chrome = {
+    i18n: mockI18n(),
     runtime: {
       getManifest: () => ({ version: '0.1.1' }),
       async sendMessage(request) {

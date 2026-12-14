@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "zh-CN"
+  },
+  "extensionName": {
+    "message": "CopyPasteNote"
+  },
+  "extensionDescription": {
+    "message": "将 Markdown 转换为富文本并复制，然后打开已设置的发布网站。"
+  },
+  "actionTitle": {
+    "message": "打开 CopyPasteNote"
+  },
+  "settingsTitle": {
+    "message": "设置"
+  },
+  "settingsHeading": {
+    "message": "CopyPasteNote 设置"
+  },
+  "versionLabel": {
+    "message": "版本"
+  },
+  "sourceLabel": {
+    "message": "Markdown 原文"
+  },
+  "sourcePlaceholder": {
+    "message": "输入 Markdown，或按 Ctrl+V 粘贴"
+  },
+  "previewLabel": {
+    "message": "转换预览"
+  },
+  "clearButton": {
+    "message": "清空"
+  },
+  "tableFormatLabel": {
+    "message": "表格格式"
+  },
+  "tableCodeBlock": {
+    "message": "代码块"
+  },
+  "tableHtml": {
+    "message": "HTML 表格"
+  },
+  "copyButton": {
+    "message": "复制转换结果"
+  },
+  "characterCount": {
+    "message": "字符数：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "原文超出了字符数限制。"
+  },
+  "conversionFailed": {
+    "message": "无法转换 Markdown。"
+  },
+  "richCopied": {
+    "message": "已复制富文本。"
+  },
+  "richCopyFallback": {
+    "message": "无法复制富文本。是否改为复制纯文本？"
+  },
+  "richCopyFailed": {
+    "message": "无法复制富文本。"
+  },
+  "plainCopied": {
+    "message": "已复制纯文本。"
+  },
+  "clipboardFailed": {
+    "message": "无法写入剪贴板。"
+  },
+  "invalidLaunchSource": {
+    "message": "请检查要发布的原文。"
+  },
+  "invalidLaunchUrl": {
+    "message": "请检查发布网站的文章创建网址。"
+  },
+  "noCopyContent": {
+    "message": "没有可复制的转换结果。"
+  },
+  "launchDone": {
+    "message": "已复制转换结果。请粘贴到文章编辑器中。"
+  },
+  "launchOpenFailed": {
+    "message": "已复制转换结果，但无法打开发布网站标签页。"
+  },
+  "tableFormatSaveFailed": {
+    "message": "无法保存新转换标签页的表格格式。"
+  },
+  "settingsReadFailed": {
+    "message": "无法读取已保存的设置。"
+  },
+  "warningUnsafeLink": {
+    "message": "相对链接或不支持的链接以纯文本显示。"
+  },
+  "warningImage": {
+    "message": "图片以替代文本和网址显示。"
+  },
+  "warningRawHtml": {
+    "message": "原始 HTML 以纯文本显示。"
+  },
+  "destinationsHeading": {
+    "message": "发布网站"
+  },
+  "destinationAdd": {
+    "message": "添加发布网站"
+  },
+  "settingsApply": {
+    "message": "应用设置"
+  },
+  "settingsClose": {
+    "message": "关闭"
+  },
+  "destinationTitle": {
+    "message": "按钮名称"
+  },
+  "destinationUrl": {
+    "message": "文章创建网址"
+  },
+  "destinationColor": {
+    "message": "按钮颜色"
+  },
+  "destinationColorPlaceholder": {
+    "message": "例如 #008000（留空则使用背景色）"
+  },
+  "destinationOrder": {
+    "message": "显示顺序"
+  },
+  "destinationVisible": {
+    "message": "在主界面显示"
+  },
+  "destinationRemove": {
+    "message": "删除"
+  },
+  "destinationLegend": {
+    "message": "发布网站 $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "删除发布网站 $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "请检查标出的设置项。"
+  },
+  "settingsApplyFailed": {
+    "message": "无法应用设置。"
+  },
+  "settingsApplied": {
+    "message": "设置已应用。"
+  },
+  "settingsCloseFailed": {
+    "message": "无法关闭设置标签页。"
+  },
+  "settingsStoredInvalid": {
+    "message": "部分已保存的设置无效。请检查后重新应用。"
+  },
+  "destinationError": {
+    "message": "发布网站 $NUMBER$：$DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "请检查发布网站的标识符。"
+  },
+  "invalidDestinationOrder": {
+    "message": "请输入大于或等于 0 的整数作为显示顺序。"
+  },
+  "invalidDestinationTitle": {
+    "message": "请输入按钮名称。"
+  },
+  "invalidDestinationUrl": {
+    "message": "请输入完整的 HTTP 或 HTTPS 文章创建网址。"
+  },
+  "invalidDestinationFormat": {
+    "message": "请检查表格格式。"
+  },
+  "invalidDestinationVisibility": {
+    "message": "请检查按钮的显示设置。"
+  },
+  "invalidDestinationColor": {
+    "message": "请输入类似 #008000 的颜色代码。"
+  },
+  "destinationsReadFailed": {
+    "message": "无法读取发布网站列表。"
+  },
+  "duplicateDestinationId": {
+    "message": "发布网站的标识符已被使用。"
+  },
+  "defaultNoteDestination": {
+    "message": "在 note 上创建文章"
+  },
+  "defaultCivitaiDestination": {
+    "message": "在 Civitai 上创建文章"
+  }
+}

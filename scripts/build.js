@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../', import.meta.url);
 const source = new URL('extension/', root);
 const manifest = JSON.parse(await readFile(new URL('manifest.json', source), 'utf8'));
+const defaultMessages = JSON.parse(await readFile(new URL(`_locales/${manifest.default_locale}/messages.json`, source), 'utf8'));
 const pkg = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 const marked = JSON.parse(await readFile(new URL('node_modules/marked/package.json', root), 'utf8'));
 if (manifest.version !== pkg.version || pkg.license !== 'GPL-3.0-only' ||
@@ -89,7 +90,7 @@ async function build(browser, metadata) {
   } finally {
     await removeBuild(staging);
   }
-  console.log(`${metadata.name} ${metadata.version}: dist/${browser}`);
+  console.log(`${defaultMessages.extensionName.message} ${metadata.version}: dist/${browser}`);
 }
 
 await Promise.all([build('chrome', shared), build('edge', shared), build('firefox', firefox)]);

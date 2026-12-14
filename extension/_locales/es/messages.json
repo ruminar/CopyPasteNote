@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "es"
+  },
+  "extensionName": {
+    "message": "CopyPasteNote"
+  },
+  "extensionDescription": {
+    "message": "Convierte Markdown en texto enriquecido, copia el resultado y abre tus destinos de publicación."
+  },
+  "actionTitle": {
+    "message": "Abrir CopyPasteNote"
+  },
+  "settingsTitle": {
+    "message": "Configuración"
+  },
+  "settingsHeading": {
+    "message": "Configuración de CopyPasteNote"
+  },
+  "versionLabel": {
+    "message": "Versión"
+  },
+  "sourceLabel": {
+    "message": "Texto Markdown"
+  },
+  "sourcePlaceholder": {
+    "message": "Escribe Markdown o pulsa Ctrl+V para pegar"
+  },
+  "previewLabel": {
+    "message": "Vista previa"
+  },
+  "clearButton": {
+    "message": "Borrar"
+  },
+  "tableFormatLabel": {
+    "message": "Formato de tabla"
+  },
+  "tableCodeBlock": {
+    "message": "Bloque de código"
+  },
+  "tableHtml": {
+    "message": "Tabla HTML"
+  },
+  "copyButton": {
+    "message": "Copiar resultado"
+  },
+  "characterCount": {
+    "message": "Caracteres: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "El texto de origen supera el límite de caracteres."
+  },
+  "conversionFailed": {
+    "message": "No se pudo convertir el texto Markdown."
+  },
+  "richCopied": {
+    "message": "Se ha copiado el texto enriquecido."
+  },
+  "richCopyFallback": {
+    "message": "No se pudo copiar el texto enriquecido. ¿Copiarlo como texto sin formato?"
+  },
+  "richCopyFailed": {
+    "message": "No se pudo copiar el texto enriquecido."
+  },
+  "plainCopied": {
+    "message": "Se ha copiado el texto sin formato."
+  },
+  "clipboardFailed": {
+    "message": "No se pudo escribir en el portapapeles."
+  },
+  "invalidLaunchSource": {
+    "message": "Revisa el texto que quieres publicar."
+  },
+  "invalidLaunchUrl": {
+    "message": "Revisa la URL de creación de artículos del destino."
+  },
+  "noCopyContent": {
+    "message": "No hay contenido convertido que copiar."
+  },
+  "launchDone": {
+    "message": "Se ha copiado el resultado. Pégalo en el editor del artículo."
+  },
+  "launchOpenFailed": {
+    "message": "Se ha copiado el resultado, pero no se pudo abrir la pestaña del destino."
+  },
+  "tableFormatSaveFailed": {
+    "message": "No se pudo guardar el formato de tabla para las nuevas pestañas del conversor."
+  },
+  "settingsReadFailed": {
+    "message": "No se pudo cargar la configuración guardada."
+  },
+  "warningUnsafeLink": {
+    "message": "Los enlaces relativos o no compatibles se muestran como texto."
+  },
+  "warningImage": {
+    "message": "Las imágenes se muestran mediante su texto alternativo y su URL."
+  },
+  "warningRawHtml": {
+    "message": "El código HTML sin procesar se muestra como texto."
+  },
+  "destinationsHeading": {
+    "message": "Destinos de publicación"
+  },
+  "destinationAdd": {
+    "message": "Añadir destino"
+  },
+  "settingsApply": {
+    "message": "Aplicar cambios"
+  },
+  "settingsClose": {
+    "message": "Cerrar"
+  },
+  "destinationTitle": {
+    "message": "Título del botón"
+  },
+  "destinationUrl": {
+    "message": "URL de creación de artículos"
+  },
+  "destinationColor": {
+    "message": "Color del botón"
+  },
+  "destinationColorPlaceholder": {
+    "message": "Ejemplo: #008000 (en blanco usa el color de fondo)"
+  },
+  "destinationOrder": {
+    "message": "Orden de visualización"
+  },
+  "destinationVisible": {
+    "message": "Mostrar en la pantalla principal"
+  },
+  "destinationRemove": {
+    "message": "Eliminar"
+  },
+  "destinationLegend": {
+    "message": "Destino $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "Eliminar el destino $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "Revisa los campos marcados."
+  },
+  "settingsApplyFailed": {
+    "message": "No se pudo aplicar la configuración."
+  },
+  "settingsApplied": {
+    "message": "Se ha aplicado la configuración."
+  },
+  "settingsCloseFailed": {
+    "message": "No se pudo cerrar la pestaña de configuración."
+  },
+  "settingsStoredInvalid": {
+    "message": "Algunos valores guardados no son válidos. Revísalos y aplica los cambios."
+  },
+  "destinationError": {
+    "message": "Destino $NUMBER$: $DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "Revisa el identificador del destino."
+  },
+  "invalidDestinationOrder": {
+    "message": "Introduce un número entero mayor o igual que cero."
+  },
+  "invalidDestinationTitle": {
+    "message": "Introduce un título para el botón."
+  },
+  "invalidDestinationUrl": {
+    "message": "Introduce una URL HTTP o HTTPS completa para crear artículos."
+  },
+  "invalidDestinationFormat": {
+    "message": "Revisa el formato de tabla."
+  },
+  "invalidDestinationVisibility": {
+    "message": "Revisa la configuración de visibilidad del botón."
+  },
+  "invalidDestinationColor": {
+    "message": "Introduce un color para el botón, como #008000."
+  },
+  "destinationsReadFailed": {
+    "message": "No se pudo cargar la lista de destinos."
+  },
+  "duplicateDestinationId": {
+    "message": "El identificador del destino ya está en uso."
+  },
+  "defaultNoteDestination": {
+    "message": "Crear artículo en note"
+  },
+  "defaultCivitaiDestination": {
+    "message": "Crear artículo en Civitai"
+  }
+}

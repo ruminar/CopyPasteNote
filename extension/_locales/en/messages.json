@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "en"
+  },
+  "extensionName": {
+    "message": "CopyPasteNote"
+  },
+  "extensionDescription": {
+    "message": "Convert Markdown to rich text, copy the result, and open your publishing destinations."
+  },
+  "actionTitle": {
+    "message": "Open CopyPasteNote"
+  },
+  "settingsTitle": {
+    "message": "Settings"
+  },
+  "settingsHeading": {
+    "message": "CopyPasteNote Settings"
+  },
+  "versionLabel": {
+    "message": "Version"
+  },
+  "sourceLabel": {
+    "message": "Markdown source"
+  },
+  "sourcePlaceholder": {
+    "message": "Type Markdown or press Ctrl+V to paste"
+  },
+  "previewLabel": {
+    "message": "Preview"
+  },
+  "clearButton": {
+    "message": "Clear"
+  },
+  "tableFormatLabel": {
+    "message": "Table format"
+  },
+  "tableCodeBlock": {
+    "message": "Code block"
+  },
+  "tableHtml": {
+    "message": "HTML table"
+  },
+  "copyButton": {
+    "message": "Copy result"
+  },
+  "characterCount": {
+    "message": "Characters: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "The source text exceeds the character limit."
+  },
+  "conversionFailed": {
+    "message": "Could not convert the Markdown."
+  },
+  "richCopied": {
+    "message": "Rich text copied."
+  },
+  "richCopyFallback": {
+    "message": "Could not copy rich text. Copy as plain text instead?"
+  },
+  "richCopyFailed": {
+    "message": "Could not copy the rich text."
+  },
+  "plainCopied": {
+    "message": "Plain text copied."
+  },
+  "clipboardFailed": {
+    "message": "Could not write to the clipboard."
+  },
+  "invalidLaunchSource": {
+    "message": "Check the source text before publishing."
+  },
+  "invalidLaunchUrl": {
+    "message": "Check the destination's article creation URL."
+  },
+  "noCopyContent": {
+    "message": "There is no converted content to copy."
+  },
+  "launchDone": {
+    "message": "Result copied. Paste it into the article editor."
+  },
+  "launchOpenFailed": {
+    "message": "Result copied, but the destination tab could not be opened."
+  },
+  "tableFormatSaveFailed": {
+    "message": "Could not save the table format for new converter tabs."
+  },
+  "settingsReadFailed": {
+    "message": "Could not load the saved settings."
+  },
+  "warningUnsafeLink": {
+    "message": "Relative or unsupported links are shown as text."
+  },
+  "warningImage": {
+    "message": "Images are represented by their alternative text and URL."
+  },
+  "warningRawHtml": {
+    "message": "Raw HTML is shown as text."
+  },
+  "destinationsHeading": {
+    "message": "Publishing destinations"
+  },
+  "destinationAdd": {
+    "message": "Add destination"
+  },
+  "settingsApply": {
+    "message": "Apply settings"
+  },
+  "settingsClose": {
+    "message": "Close"
+  },
+  "destinationTitle": {
+    "message": "Button title"
+  },
+  "destinationUrl": {
+    "message": "Article creation URL"
+  },
+  "destinationColor": {
+    "message": "Button color"
+  },
+  "destinationColorPlaceholder": {
+    "message": "Example: #008000 (blank uses the background color)"
+  },
+  "destinationOrder": {
+    "message": "Display order"
+  },
+  "destinationVisible": {
+    "message": "Show on the main screen"
+  },
+  "destinationRemove": {
+    "message": "Remove"
+  },
+  "destinationLegend": {
+    "message": "Destination $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "Remove destination $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "Check the highlighted settings."
+  },
+  "settingsApplyFailed": {
+    "message": "Could not apply the settings."
+  },
+  "settingsApplied": {
+    "message": "Settings applied."
+  },
+  "settingsCloseFailed": {
+    "message": "Could not close the settings tab."
+  },
+  "settingsStoredInvalid": {
+    "message": "Some saved settings are invalid. Review and apply the settings."
+  },
+  "destinationError": {
+    "message": "Destination $NUMBER$: $DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "Check the destination ID."
+  },
+  "invalidDestinationOrder": {
+    "message": "Enter a nonnegative integer for the display order."
+  },
+  "invalidDestinationTitle": {
+    "message": "Enter a button title."
+  },
+  "invalidDestinationUrl": {
+    "message": "Enter a complete HTTP or HTTPS URL for article creation."
+  },
+  "invalidDestinationFormat": {
+    "message": "Check the table format."
+  },
+  "invalidDestinationVisibility": {
+    "message": "Check the button visibility setting."
+  },
+  "invalidDestinationColor": {
+    "message": "Enter a button color such as #008000."
+  },
+  "destinationsReadFailed": {
+    "message": "Could not load the list of destinations."
+  },
+  "duplicateDestinationId": {
+    "message": "The destination ID is already in use."
+  },
+  "defaultNoteDestination": {
+    "message": "Create article on note"
+  },
+  "defaultCivitaiDestination": {
+    "message": "Create article on Civitai"
+  }
+}

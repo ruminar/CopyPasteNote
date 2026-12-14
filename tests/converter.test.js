@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
+import { mockI18n } from './i18n-fixture.js';
 
 let settings = { copyTableFormat: 'code-block', destinations: [] };
 const listeners = [];
@@ -45,6 +46,7 @@ Object.defineProperty(globalThis.navigator, 'clipboard', {
   },
 });
 globalThis.chrome = {
+  i18n: mockI18n(),
   storage: { onChanged: { addListener(callback) { listeners.push(callback); } } },
   runtime: { async sendMessage(message) {
     messages.push(message);
@@ -63,6 +65,8 @@ globalThis.chrome = {
 async function openConverter(id) {
   const elements = new Map();
   const document = {
+    documentElement: {},
+    querySelectorAll: () => [],
     createElement: element,
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, { ...element(), disabled: id === 'copyTableFormat' || id === 'copy' });
@@ -197,4 +201,18 @@ test('rejects a stale unsafe URL and updates open tabs when settings change', as
   await setImmediate();
   assert.deepEqual(tab.elements.get('destinations').children, []);
   assert.equal(tab.elements.get('copyTableFormat').value, 'code-block');
+});
+
+test('localizes conversion warnings and counts without changing the copied text', async () => {
+  globalThis.chrome.i18n = mockI18n('fr');
+  const tab = await openConverter(7);
+  const original = '**日本語**\n\n<div>本文</div>';
+  tab.elements.get('source').value = original;
+  await tab.elements.get('copy').handlers.click();
+  assert.equal(tab.document.documentElement.lang, 'fr');
+  assert.equal(tab.elements.get('count').textContent, `Caractères : ${original.length}`);
+  assert.equal(tab.elements.get('warnings').textContent, 'Le code HTML brut est affiché sous forme de texte.');
+  assert.equal(tab.elements.get('status').textContent, 'Texte enrichi copié.');
+  assert.match(await clipboard['text/html'].text(), /<strong>日本語<\/strong>/);
+  assert.equal(await clipboard['text/plain'].text(), '日本語\n\n<div>本文</div>');
 });

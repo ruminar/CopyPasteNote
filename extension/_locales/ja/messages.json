@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "ja"
+  },
+  "extensionName": {
+    "message": "コピペnote"
+  },
+  "extensionDescription": {
+    "message": "Markdownを装飾付きテキストに変換してコピーし、登録した投稿先を開きます。"
+  },
+  "actionTitle": {
+    "message": "コピペnoteを開く"
+  },
+  "settingsTitle": {
+    "message": "設定"
+  },
+  "settingsHeading": {
+    "message": "コピペnoteの設定"
+  },
+  "versionLabel": {
+    "message": "バージョン"
+  },
+  "sourceLabel": {
+    "message": "Markdown原文"
+  },
+  "sourcePlaceholder": {
+    "message": "Markdownを入力、または Ctrl+V で貼り付け"
+  },
+  "previewLabel": {
+    "message": "変換結果"
+  },
+  "clearButton": {
+    "message": "クリア"
+  },
+  "tableFormatLabel": {
+    "message": "表形式"
+  },
+  "tableCodeBlock": {
+    "message": "コードブロック"
+  },
+  "tableHtml": {
+    "message": "HTMLテーブル"
+  },
+  "copyButton": {
+    "message": "変換結果をコピー"
+  },
+  "characterCount": {
+    "message": "$COUNT$文字",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "この原文は入力上限を超えています。"
+  },
+  "conversionFailed": {
+    "message": "Markdownを変換できませんでした。"
+  },
+  "richCopied": {
+    "message": "装飾付きの変換結果をコピーしました。"
+  },
+  "richCopyFallback": {
+    "message": "装飾付きでコピーできませんでした。プレーンテキストでコピーしますか？"
+  },
+  "richCopyFailed": {
+    "message": "装飾付きの変換結果をコピーできませんでした。"
+  },
+  "plainCopied": {
+    "message": "プレーンテキストをコピーしました。"
+  },
+  "clipboardFailed": {
+    "message": "クリップボードに書き込めませんでした。"
+  },
+  "invalidLaunchSource": {
+    "message": "投稿する原文を確認してください。"
+  },
+  "invalidLaunchUrl": {
+    "message": "投稿先の記事作成URLを確認してください。"
+  },
+  "noCopyContent": {
+    "message": "コピーできる変換結果がありません。"
+  },
+  "launchDone": {
+    "message": "変換結果をコピーしました。記事作成画面に貼り付けてください。"
+  },
+  "launchOpenFailed": {
+    "message": "変換結果はコピー済みです。投稿先のタブを開けませんでした。"
+  },
+  "tableFormatSaveFailed": {
+    "message": "次に開く画面の表形式を保存できませんでした。"
+  },
+  "settingsReadFailed": {
+    "message": "保存した設定を読み込めませんでした。"
+  },
+  "warningUnsafeLink": {
+    "message": "相対リンクや許可されていないリンクを文字列で残しました。"
+  },
+  "warningImage": {
+    "message": "画像の代替テキストとURLを残しました。"
+  },
+  "warningRawHtml": {
+    "message": "生HTMLを文字列として表示しています。"
+  },
+  "destinationsHeading": {
+    "message": "投稿先"
+  },
+  "destinationAdd": {
+    "message": "投稿先を追加"
+  },
+  "settingsApply": {
+    "message": "設定を適用"
+  },
+  "settingsClose": {
+    "message": "閉じる"
+  },
+  "destinationTitle": {
+    "message": "ボタンタイトル"
+  },
+  "destinationUrl": {
+    "message": "記事作成URL"
+  },
+  "destinationColor": {
+    "message": "ボタンの色"
+  },
+  "destinationColorPlaceholder": {
+    "message": "例 #008000（空欄で背景色）"
+  },
+  "destinationOrder": {
+    "message": "表示順"
+  },
+  "destinationVisible": {
+    "message": "メイン画面に表示"
+  },
+  "destinationRemove": {
+    "message": "削除"
+  },
+  "destinationLegend": {
+    "message": "投稿先 $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "投稿先 $NUMBER$ を削除",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "入力内容を確認してください。"
+  },
+  "settingsApplyFailed": {
+    "message": "設定を適用できませんでした。"
+  },
+  "settingsApplied": {
+    "message": "設定を適用しました。"
+  },
+  "settingsCloseFailed": {
+    "message": "設定画面を閉じられませんでした。"
+  },
+  "settingsStoredInvalid": {
+    "message": "保存された設定に不正な項目があります。内容を確認して適用してください。"
+  },
+  "destinationError": {
+    "message": "投稿先$NUMBER$：$DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "識別子を確認してください。"
+  },
+  "invalidDestinationOrder": {
+    "message": "表示順に0以上の整数を入力してください。"
+  },
+  "invalidDestinationTitle": {
+    "message": "ボタンタイトルを入力してください。"
+  },
+  "invalidDestinationUrl": {
+    "message": "記事作成URLにHTTPまたはHTTPSの完全なURLを入力してください。"
+  },
+  "invalidDestinationFormat": {
+    "message": "表形式を確認してください。"
+  },
+  "invalidDestinationVisibility": {
+    "message": "ボタンの表示設定を確認してください。"
+  },
+  "invalidDestinationColor": {
+    "message": "ボタンの色は #008000 のように指定してください。"
+  },
+  "destinationsReadFailed": {
+    "message": "投稿先一覧を読み込めません。"
+  },
+  "duplicateDestinationId": {
+    "message": "識別子が重複しています。"
+  },
+  "defaultNoteDestination": {
+    "message": "noteで記事作成"
+  },
+  "defaultCivitaiDestination": {
+    "message": "Civitaiで記事作成"
+  }
+}

@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "コピペnote",
+  "name": "__MSG_extensionName__",
+  "default_locale": "en",
   "version": "0.1.1",
-  "description": "Markdownを装飾付きテキストに変換してコピーし、登録した投稿先を開きます。",
+  "description": "__MSG_extensionDescription__",
   "permissions": ["storage"],
   "background": { "service_worker": "worker.js", "type": "module" },
-  "action": { "default_title": "コピペnoteを開く" },
+  "action": { "default_title": "__MSG_actionTitle__" },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; img-src 'self'; connect-src 'none'; base-uri 'none';"
   }

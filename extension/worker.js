@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { api, readSettings, settingsKey, tableFormats, validateDestinations } from './settings.js';
+import { api, readSettings, settingsKey, tableFormats, validateDestinations, SettingsError } from './settings.js';
+import { message as localize } from './i18n.js';
 
 const converterUrl = api.runtime.getURL('converter.html');
 const optionsUrl = api.runtime.getURL('options.html');
@@ -16,7 +17,7 @@ function withSettings(task) {
         ['transfer', 'transferNotice', 'watcherTabs'].includes(key) || key.startsWith('converter:'));
       if (obsolete.length) await api.storage.session.remove(obsolete);
     }
-    if (loaded.migrated) await api.storage.local.set({ [settingsKey]: loaded.settings });
+    if (loaded.needsSave) await api.storage.local.set({ [settingsKey]: loaded.settings });
     return task(loaded);
   });
   settingsQueue = next.catch(() => {});
@@ -62,7 +63,7 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
   if (type === 'get-settings') {
     withSettings(({ settings, invalid, draftDestinations }) => ({
       settings, invalid, ...(invalid && sender.url === optionsUrl ? { draftDestinations } : {}),
-    })).then(respond, () => respond({ error: '設定を読み込めませんでした。' }));
+    })).then(respond, () => respond({ error: localize('settingsReadFailed') }));
     return true;
   }
 
@@ -72,14 +73,14 @@ api.runtime.onMessage.addListener((message, sender, respond) => {
 
   withSettings(async ({ settings, invalid, draftDestinations }) => {
     if (fromConverter) {
-      if (invalid || !tableFormats.includes(message.copyTableFormat)) throw new Error('表形式を保存できませんでした。');
+      if (invalid || !tableFormats.includes(message.copyTableFormat)) throw new SettingsError(localize('tableFormatSaveFailed'));
       settings.copyTableFormat = message.copyTableFormat;
     } else {
-      if (invalid && !draftDestinations) throw new Error('現在の設定を読み込めませんでした。');
+      if (invalid && !draftDestinations) throw new SettingsError(localize('settingsReadFailed'));
       settings.destinations = validateDestinations(message.destinations);
     }
     await api.storage.local.set({ [settingsKey]: settings });
     return { ok: true };
-  }).then(respond, (error) => respond({ error: error.message || '設定を保存できませんでした。' }));
+  }).then(respond, (error) => respond({ error: error instanceof SettingsError ? error.message : localize('settingsApplyFailed') }));
   return true;
 });

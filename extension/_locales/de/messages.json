@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "de"
+  },
+  "extensionName": {
+    "message": "CopyPasteNote"
+  },
+  "extensionDescription": {
+    "message": "Markdown in formatierten Text umwandeln, kopieren und die eingestellten Veröffentlichungsseiten öffnen."
+  },
+  "actionTitle": {
+    "message": "CopyPasteNote öffnen"
+  },
+  "settingsTitle": {
+    "message": "Einstellungen"
+  },
+  "settingsHeading": {
+    "message": "CopyPasteNote-Einstellungen"
+  },
+  "versionLabel": {
+    "message": "Version"
+  },
+  "sourceLabel": {
+    "message": "Markdown-Quelltext"
+  },
+  "sourcePlaceholder": {
+    "message": "Markdown eingeben oder mit Strg+V einfügen"
+  },
+  "previewLabel": {
+    "message": "Vorschau"
+  },
+  "clearButton": {
+    "message": "Leeren"
+  },
+  "tableFormatLabel": {
+    "message": "Tabellenformat"
+  },
+  "tableCodeBlock": {
+    "message": "Codeblock"
+  },
+  "tableHtml": {
+    "message": "HTML-Tabelle"
+  },
+  "copyButton": {
+    "message": "Ergebnis kopieren"
+  },
+  "characterCount": {
+    "message": "Zeichen: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "Der Quelltext überschreitet die maximale Zeichenzahl."
+  },
+  "conversionFailed": {
+    "message": "Markdown konnte nicht umgewandelt werden."
+  },
+  "richCopied": {
+    "message": "Formatierter Text wurde kopiert."
+  },
+  "richCopyFallback": {
+    "message": "Formatierter Text konnte nicht kopiert werden. Als Klartext kopieren?"
+  },
+  "richCopyFailed": {
+    "message": "Formatierter Text konnte nicht kopiert werden."
+  },
+  "plainCopied": {
+    "message": "Klartext wurde kopiert."
+  },
+  "clipboardFailed": {
+    "message": "Die Zwischenablage konnte nicht beschrieben werden."
+  },
+  "invalidLaunchSource": {
+    "message": "Prüfen Sie den zu veröffentlichenden Quelltext."
+  },
+  "invalidLaunchUrl": {
+    "message": "Prüfen Sie die URL zum Erstellen von Artikeln."
+  },
+  "noCopyContent": {
+    "message": "Es gibt kein umgewandeltes Ergebnis zum Kopieren."
+  },
+  "launchDone": {
+    "message": "Ergebnis kopiert. Fügen Sie es im Artikeleditor ein."
+  },
+  "launchOpenFailed": {
+    "message": "Ergebnis kopiert, aber der Tab der Veröffentlichungsseite konnte nicht geöffnet werden."
+  },
+  "tableFormatSaveFailed": {
+    "message": "Das Tabellenformat für neue Konverter-Tabs konnte nicht gespeichert werden."
+  },
+  "settingsReadFailed": {
+    "message": "Die gespeicherten Einstellungen konnten nicht geladen werden."
+  },
+  "warningUnsafeLink": {
+    "message": "Relative oder nicht unterstützte Links werden als Text angezeigt."
+  },
+  "warningImage": {
+    "message": "Bilder werden durch ihren Alternativtext und ihre URL dargestellt."
+  },
+  "warningRawHtml": {
+    "message": "Unverarbeitetes HTML wird als Text angezeigt."
+  },
+  "destinationsHeading": {
+    "message": "Veröffentlichungsseiten"
+  },
+  "destinationAdd": {
+    "message": "Seite hinzufügen"
+  },
+  "settingsApply": {
+    "message": "Einstellungen anwenden"
+  },
+  "settingsClose": {
+    "message": "Schließen"
+  },
+  "destinationTitle": {
+    "message": "Schaltflächenbeschriftung"
+  },
+  "destinationUrl": {
+    "message": "URL zum Erstellen von Artikeln"
+  },
+  "destinationColor": {
+    "message": "Schaltflächenfarbe"
+  },
+  "destinationColorPlaceholder": {
+    "message": "Beispiel: #008000 (leer: Hintergrundfarbe)"
+  },
+  "destinationOrder": {
+    "message": "Anzeigereihenfolge"
+  },
+  "destinationVisible": {
+    "message": "Auf der Hauptseite anzeigen"
+  },
+  "destinationRemove": {
+    "message": "Entfernen"
+  },
+  "destinationLegend": {
+    "message": "Seite $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "Seite $NUMBER$ entfernen",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "Prüfen Sie die markierten Einstellungen."
+  },
+  "settingsApplyFailed": {
+    "message": "Die Einstellungen konnten nicht angewendet werden."
+  },
+  "settingsApplied": {
+    "message": "Einstellungen angewendet."
+  },
+  "settingsCloseFailed": {
+    "message": "Der Einstellungs-Tab konnte nicht geschlossen werden."
+  },
+  "settingsStoredInvalid": {
+    "message": "Einige gespeicherte Einstellungen sind ungültig. Prüfen und übernehmen Sie die Änderungen."
+  },
+  "destinationError": {
+    "message": "Seite $NUMBER$: $DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "Prüfen Sie die Kennung der Seite."
+  },
+  "invalidDestinationOrder": {
+    "message": "Geben Sie eine nichtnegative ganze Zahl für die Anzeigereihenfolge ein."
+  },
+  "invalidDestinationTitle": {
+    "message": "Geben Sie eine Beschriftung für die Schaltfläche ein."
+  },
+  "invalidDestinationUrl": {
+    "message": "Geben Sie eine vollständige HTTP- oder HTTPS-URL zum Erstellen von Artikeln ein."
+  },
+  "invalidDestinationFormat": {
+    "message": "Prüfen Sie das Tabellenformat."
+  },
+  "invalidDestinationVisibility": {
+    "message": "Prüfen Sie die Sichtbarkeit der Schaltfläche."
+  },
+  "invalidDestinationColor": {
+    "message": "Geben Sie eine Schaltflächenfarbe wie #008000 ein."
+  },
+  "destinationsReadFailed": {
+    "message": "Die Liste der Veröffentlichungsseiten konnte nicht geladen werden."
+  },
+  "duplicateDestinationId": {
+    "message": "Die Kennung der Seite ist bereits vergeben."
+  },
+  "defaultNoteDestination": {
+    "message": "Artikel auf note erstellen"
+  },
+  "defaultCivitaiDestination": {
+    "message": "Artikel auf Civitai erstellen"
+  }
+}

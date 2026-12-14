@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
+import { mockI18n } from './i18n-fixture.js';
 
 const id = 'copypastenote-test';
 const base = `chrome-extension://${id}/`;
@@ -19,6 +20,7 @@ const focused = [];
 const tabs = new Map();
 
 globalThis.chrome = {
+  i18n: mockI18n(),
   runtime: {
     id,
     getURL: (path) => base + path,
@@ -62,7 +64,8 @@ globalThis.chrome = {
 };
 
 await import('../dist/edge/worker.js');
-const { defaults, destinationUrl, validateDestinations, validSource, maxSourceLength } = await import('../dist/edge/settings.js');
+const { readSettings, destinationUrl, validateDestinations, validSource, maxSourceLength } = await import('../dist/edge/settings.js');
+const defaults = (await readSettings()).settings;
 
 function send(type, sender, data = {}) {
   return new Promise((resolve) => {
@@ -70,23 +73,30 @@ function send(type, sender, data = {}) {
   });
 }
 
-test('uses the two defaults on a fresh install and migrates 0.1.0 settings just once', async () => {
+test('uses the initial locale for saved destination titles and migrates 0.1.0 just once', async () => {
   const fresh = await send('get-settings', converter);
   assert.deepEqual(fresh.settings, defaults);
   assert.deepEqual(fresh.settings.destinations.map(({ color }) => color), ['#008000', '#2563eb']);
   assert.deepEqual(fresh.settings.destinations.map(({ displayOrder }) => displayOrder), ['10', '20']);
-  assert.equal(saves, 0);
+  assert.deepEqual(stored.destinations.map(({ title }) => title), ['noteで記事作成', 'Civitaiで記事作成']);
+  assert.equal(saves, 1);
+  globalThis.chrome.i18n = mockI18n('de');
+  assert.deepEqual((await send('get-settings', converter)).settings, fresh.settings);
+  assert.equal(saves, 1);
+  globalThis.chrome.i18n = mockI18n('fr');
   session = { transfer: { original: '旧原文' }, transferNotice: '旧通知', watcherTabs: [2], 'converter:3': 4, unrelated: 9 };
   stored = { schemaVersion: 1, copyTableFormat: 'html-table', showCreateNoteButton: false, monitorEnabled: true,
     targetUrls: ['https://example.org/'], minLength: 100, requireShift: true, previewBeforeTransfer: true };
   const migrated = await send('get-settings', options);
   assert.equal(migrated.settings.copyTableFormat, 'html-table');
+  assert.deepEqual(migrated.settings.destinations.map(({ title }) => title), ['Créer un article sur note', 'Créer un article sur Civitai']);
   assert.deepEqual(migrated.settings.destinations.map(({ visible }) => visible), [false, false]);
   assert.deepEqual(Object.keys(stored).sort(), ['copyTableFormat', 'destinations', 'schemaVersion']);
   assert.deepEqual(session, { unrelated: 9 });
-  assert.equal(saves, 1);
+  assert.equal(saves, 2);
+  globalThis.chrome.i18n = mockI18n();
   assert.deepEqual((await send('get-settings', converter)).settings, stored);
-  assert.equal(saves, 1);
+  assert.equal(saves, 2);
 });
 
 test('migrates existing destinations in their saved order once', async () => {

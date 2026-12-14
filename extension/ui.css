@@ -27,7 +27,8 @@ textarea, .preview { width: 100%; border: 1px solid var(--line); border-radius: 
 .source-actions, .result-actions { align-items: center; }
 #destinations { display: contents; }
 #destinations button { max-width: 100%; overflow-wrap: anywhere; }
-.table-format { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.table-format { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
+.table-format select { max-width: 100%; }
 .table-format select, .destination input:not([type="checkbox"]), .destination select { background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
 button, .button { display: inline-block; background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; font: inherit; text-decoration: none; cursor: pointer; }
 button.primary { background: var(--accent); color: white; border-color: var(--accent); }

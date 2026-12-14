@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "zh-TW"
+  },
+  "extensionName": {
+    "message": "CopyPasteNote"
+  },
+  "extensionDescription": {
+    "message": "將 Markdown 轉換為格式化文字並複製，然後開啟已設定的發布網站。"
+  },
+  "actionTitle": {
+    "message": "開啟 CopyPasteNote"
+  },
+  "settingsTitle": {
+    "message": "設定"
+  },
+  "settingsHeading": {
+    "message": "CopyPasteNote 設定"
+  },
+  "versionLabel": {
+    "message": "版本"
+  },
+  "sourceLabel": {
+    "message": "Markdown 原文"
+  },
+  "sourcePlaceholder": {
+    "message": "輸入 Markdown，或按 Ctrl+V 貼上"
+  },
+  "previewLabel": {
+    "message": "轉換預覽"
+  },
+  "clearButton": {
+    "message": "清除"
+  },
+  "tableFormatLabel": {
+    "message": "表格格式"
+  },
+  "tableCodeBlock": {
+    "message": "程式碼區塊"
+  },
+  "tableHtml": {
+    "message": "HTML 表格"
+  },
+  "copyButton": {
+    "message": "複製轉換結果"
+  },
+  "characterCount": {
+    "message": "字元數：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "原文已超過字元數上限。"
+  },
+  "conversionFailed": {
+    "message": "無法轉換 Markdown。"
+  },
+  "richCopied": {
+    "message": "已複製格式化文字。"
+  },
+  "richCopyFallback": {
+    "message": "無法複製格式化文字。要改為複製純文字嗎？"
+  },
+  "richCopyFailed": {
+    "message": "無法複製格式化文字。"
+  },
+  "plainCopied": {
+    "message": "已複製純文字。"
+  },
+  "clipboardFailed": {
+    "message": "無法寫入剪貼簿。"
+  },
+  "invalidLaunchSource": {
+    "message": "請確認要發布的原文。"
+  },
+  "invalidLaunchUrl": {
+    "message": "請確認發布網站的文章新增網址。"
+  },
+  "noCopyContent": {
+    "message": "沒有可複製的轉換結果。"
+  },
+  "launchDone": {
+    "message": "已複製轉換結果。請貼到文章編輯器。"
+  },
+  "launchOpenFailed": {
+    "message": "已複製轉換結果，但無法開啟發布網站的分頁。"
+  },
+  "tableFormatSaveFailed": {
+    "message": "無法儲存新轉換分頁的表格格式。"
+  },
+  "settingsReadFailed": {
+    "message": "無法載入已儲存的設定。"
+  },
+  "warningUnsafeLink": {
+    "message": "相對連結或不支援的連結會以純文字顯示。"
+  },
+  "warningImage": {
+    "message": "圖片會以替代文字和網址顯示。"
+  },
+  "warningRawHtml": {
+    "message": "原始 HTML 會以純文字顯示。"
+  },
+  "destinationsHeading": {
+    "message": "發布網站"
+  },
+  "destinationAdd": {
+    "message": "新增發布網站"
+  },
+  "settingsApply": {
+    "message": "套用設定"
+  },
+  "settingsClose": {
+    "message": "關閉"
+  },
+  "destinationTitle": {
+    "message": "按鈕名稱"
+  },
+  "destinationUrl": {
+    "message": "文章新增網址"
+  },
+  "destinationColor": {
+    "message": "按鈕顏色"
+  },
+  "destinationColorPlaceholder": {
+    "message": "例如 #008000（留空則使用背景色）"
+  },
+  "destinationOrder": {
+    "message": "顯示順序"
+  },
+  "destinationVisible": {
+    "message": "在主畫面顯示"
+  },
+  "destinationRemove": {
+    "message": "刪除"
+  },
+  "destinationLegend": {
+    "message": "發布網站 $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "刪除發布網站 $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "請檢查標示的設定。"
+  },
+  "settingsApplyFailed": {
+    "message": "無法套用設定。"
+  },
+  "settingsApplied": {
+    "message": "已套用設定。"
+  },
+  "settingsCloseFailed": {
+    "message": "無法關閉設定分頁。"
+  },
+  "settingsStoredInvalid": {
+    "message": "部分已儲存的設定無效。請確認後重新套用。"
+  },
+  "destinationError": {
+    "message": "發布網站 $NUMBER$：$DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "請確認發布網站的識別碼。"
+  },
+  "invalidDestinationOrder": {
+    "message": "請輸入大於或等於 0 的整數作為顯示順序。"
+  },
+  "invalidDestinationTitle": {
+    "message": "請輸入按鈕名稱。"
+  },
+  "invalidDestinationUrl": {
+    "message": "請輸入完整的 HTTP 或 HTTPS 文章新增網址。"
+  },
+  "invalidDestinationFormat": {
+    "message": "請確認表格格式。"
+  },
+  "invalidDestinationVisibility": {
+    "message": "請確認按鈕的顯示設定。"
+  },
+  "invalidDestinationColor": {
+    "message": "請輸入類似 #008000 的色碼。"
+  },
+  "destinationsReadFailed": {
+    "message": "無法載入發布網站清單。"
+  },
+  "duplicateDestinationId": {
+    "message": "發布網站的識別碼已被使用。"
+  },
+  "defaultNoteDestination": {
+    "message": "在 note 新增文章"
+  },
+  "defaultCivitaiDestination": {
+    "message": "在 Civitai 新增文章"
+  }
+}

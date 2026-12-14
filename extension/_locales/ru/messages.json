@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "ru"
+  },
+  "extensionName": {
+    "message": "CopyPasteNote"
+  },
+  "extensionDescription": {
+    "message": "Преобразуйте Markdown в форматированный текст, копируйте его и открывайте сайты для публикации."
+  },
+  "actionTitle": {
+    "message": "Открыть CopyPasteNote"
+  },
+  "settingsTitle": {
+    "message": "Настройки"
+  },
+  "settingsHeading": {
+    "message": "Настройки CopyPasteNote"
+  },
+  "versionLabel": {
+    "message": "Версия"
+  },
+  "sourceLabel": {
+    "message": "Исходный текст Markdown"
+  },
+  "sourcePlaceholder": {
+    "message": "Введите Markdown или вставьте текст через Ctrl+V"
+  },
+  "previewLabel": {
+    "message": "Предпросмотр"
+  },
+  "clearButton": {
+    "message": "Очистить"
+  },
+  "tableFormatLabel": {
+    "message": "Формат таблицы"
+  },
+  "tableCodeBlock": {
+    "message": "Блок кода"
+  },
+  "tableHtml": {
+    "message": "Таблица HTML"
+  },
+  "copyButton": {
+    "message": "Копировать результат"
+  },
+  "characterCount": {
+    "message": "Символов: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "Исходный текст превышает допустимое число символов."
+  },
+  "conversionFailed": {
+    "message": "Не удалось преобразовать Markdown."
+  },
+  "richCopied": {
+    "message": "Форматированный текст скопирован."
+  },
+  "richCopyFallback": {
+    "message": "Не удалось скопировать форматированный текст. Скопировать обычный текст?"
+  },
+  "richCopyFailed": {
+    "message": "Не удалось скопировать форматированный текст."
+  },
+  "plainCopied": {
+    "message": "Обычный текст скопирован."
+  },
+  "clipboardFailed": {
+    "message": "Не удалось записать данные в буфер обмена."
+  },
+  "invalidLaunchSource": {
+    "message": "Проверьте исходный текст для публикации."
+  },
+  "invalidLaunchUrl": {
+    "message": "Проверьте адрес страницы создания статьи."
+  },
+  "noCopyContent": {
+    "message": "Нет преобразованного текста для копирования."
+  },
+  "launchDone": {
+    "message": "Результат скопирован. Вставьте его в редактор статьи."
+  },
+  "launchOpenFailed": {
+    "message": "Результат скопирован, но вкладку сайта открыть не удалось."
+  },
+  "tableFormatSaveFailed": {
+    "message": "Не удалось сохранить формат таблицы для новых вкладок."
+  },
+  "settingsReadFailed": {
+    "message": "Не удалось загрузить сохранённые настройки."
+  },
+  "warningUnsafeLink": {
+    "message": "Относительные или неподдерживаемые ссылки отображаются как текст."
+  },
+  "warningImage": {
+    "message": "Изображения представлены альтернативным текстом и URL."
+  },
+  "warningRawHtml": {
+    "message": "Исходный HTML отображается как текст."
+  },
+  "destinationsHeading": {
+    "message": "Сайты для публикации"
+  },
+  "destinationAdd": {
+    "message": "Добавить сайт"
+  },
+  "settingsApply": {
+    "message": "Применить настройки"
+  },
+  "settingsClose": {
+    "message": "Закрыть"
+  },
+  "destinationTitle": {
+    "message": "Название кнопки"
+  },
+  "destinationUrl": {
+    "message": "URL создания статьи"
+  },
+  "destinationColor": {
+    "message": "Цвет кнопки"
+  },
+  "destinationColorPlaceholder": {
+    "message": "Например, #008000 (пустое поле использует цвет фона)"
+  },
+  "destinationOrder": {
+    "message": "Порядок отображения"
+  },
+  "destinationVisible": {
+    "message": "Показывать на главном экране"
+  },
+  "destinationRemove": {
+    "message": "Удалить"
+  },
+  "destinationLegend": {
+    "message": "Сайт $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "Удалить сайт $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "Проверьте отмеченные настройки."
+  },
+  "settingsApplyFailed": {
+    "message": "Не удалось применить настройки."
+  },
+  "settingsApplied": {
+    "message": "Настройки применены."
+  },
+  "settingsCloseFailed": {
+    "message": "Не удалось закрыть вкладку настроек."
+  },
+  "settingsStoredInvalid": {
+    "message": "Некоторые сохранённые настройки недействительны. Проверьте и примените их снова."
+  },
+  "destinationError": {
+    "message": "Сайт $NUMBER$: $DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "Проверьте идентификатор сайта."
+  },
+  "invalidDestinationOrder": {
+    "message": "Введите целое число не меньше нуля для порядка отображения."
+  },
+  "invalidDestinationTitle": {
+    "message": "Введите название кнопки."
+  },
+  "invalidDestinationUrl": {
+    "message": "Введите полный адрес HTTP или HTTPS страницы создания статьи."
+  },
+  "invalidDestinationFormat": {
+    "message": "Проверьте формат таблицы."
+  },
+  "invalidDestinationVisibility": {
+    "message": "Проверьте настройку видимости кнопки."
+  },
+  "invalidDestinationColor": {
+    "message": "Введите код цвета кнопки, например #008000."
+  },
+  "destinationsReadFailed": {
+    "message": "Не удалось загрузить список сайтов."
+  },
+  "duplicateDestinationId": {
+    "message": "Этот идентификатор сайта уже используется."
+  },
+  "defaultNoteDestination": {
+    "message": "Создать статью на note"
+  },
+  "defaultCivitaiDestination": {
+    "message": "Создать статью на Civitai"
+  }
+}

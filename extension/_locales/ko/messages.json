@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "ko"
+  },
+  "extensionName": {
+    "message": "CopyPasteNote"
+  },
+  "extensionDescription": {
+    "message": "Markdown을 서식 있는 텍스트로 변환하여 복사하고, 설정한 게시 사이트를 엽니다."
+  },
+  "actionTitle": {
+    "message": "CopyPasteNote 열기"
+  },
+  "settingsTitle": {
+    "message": "설정"
+  },
+  "settingsHeading": {
+    "message": "CopyPasteNote 설정"
+  },
+  "versionLabel": {
+    "message": "버전"
+  },
+  "sourceLabel": {
+    "message": "Markdown 원문"
+  },
+  "sourcePlaceholder": {
+    "message": "Markdown을 입력하거나 Ctrl+V로 붙여넣으세요"
+  },
+  "previewLabel": {
+    "message": "변환 미리보기"
+  },
+  "clearButton": {
+    "message": "지우기"
+  },
+  "tableFormatLabel": {
+    "message": "표 형식"
+  },
+  "tableCodeBlock": {
+    "message": "코드 블록"
+  },
+  "tableHtml": {
+    "message": "HTML 표"
+  },
+  "copyButton": {
+    "message": "변환 결과 복사"
+  },
+  "characterCount": {
+    "message": "문자 수: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "원문이 글자 수 제한을 초과했습니다."
+  },
+  "conversionFailed": {
+    "message": "Markdown을 변환할 수 없습니다."
+  },
+  "richCopied": {
+    "message": "서식 있는 텍스트를 복사했습니다."
+  },
+  "richCopyFallback": {
+    "message": "서식 있는 텍스트를 복사할 수 없습니다. 일반 텍스트로 복사할까요?"
+  },
+  "richCopyFailed": {
+    "message": "서식 있는 텍스트를 복사할 수 없습니다."
+  },
+  "plainCopied": {
+    "message": "일반 텍스트를 복사했습니다."
+  },
+  "clipboardFailed": {
+    "message": "클립보드에 쓸 수 없습니다."
+  },
+  "invalidLaunchSource": {
+    "message": "게시할 원문을 확인하세요."
+  },
+  "invalidLaunchUrl": {
+    "message": "게시 사이트의 글 작성 URL을 확인하세요."
+  },
+  "noCopyContent": {
+    "message": "복사할 변환 결과가 없습니다."
+  },
+  "launchDone": {
+    "message": "변환 결과를 복사했습니다. 글 편집기에 붙여넣으세요."
+  },
+  "launchOpenFailed": {
+    "message": "변환 결과를 복사했지만 게시 사이트 탭을 열 수 없습니다."
+  },
+  "tableFormatSaveFailed": {
+    "message": "새 변환 탭에 사용할 표 형식을 저장할 수 없습니다."
+  },
+  "settingsReadFailed": {
+    "message": "저장된 설정을 불러올 수 없습니다."
+  },
+  "warningUnsafeLink": {
+    "message": "상대 링크나 지원되지 않는 링크는 텍스트로 표시됩니다."
+  },
+  "warningImage": {
+    "message": "이미지는 대체 텍스트와 URL로 표시됩니다."
+  },
+  "warningRawHtml": {
+    "message": "원시 HTML은 텍스트로 표시됩니다."
+  },
+  "destinationsHeading": {
+    "message": "게시 사이트"
+  },
+  "destinationAdd": {
+    "message": "게시 사이트 추가"
+  },
+  "settingsApply": {
+    "message": "설정 적용"
+  },
+  "settingsClose": {
+    "message": "닫기"
+  },
+  "destinationTitle": {
+    "message": "버튼 이름"
+  },
+  "destinationUrl": {
+    "message": "글 작성 URL"
+  },
+  "destinationColor": {
+    "message": "버튼 색상"
+  },
+  "destinationColorPlaceholder": {
+    "message": "예: #008000 (비워 두면 배경색 사용)"
+  },
+  "destinationOrder": {
+    "message": "표시 순서"
+  },
+  "destinationVisible": {
+    "message": "메인 화면에 표시"
+  },
+  "destinationRemove": {
+    "message": "삭제"
+  },
+  "destinationLegend": {
+    "message": "게시 사이트 $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "게시 사이트 $NUMBER$ 삭제",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "표시된 설정을 확인하세요."
+  },
+  "settingsApplyFailed": {
+    "message": "설정을 적용할 수 없습니다."
+  },
+  "settingsApplied": {
+    "message": "설정을 적용했습니다."
+  },
+  "settingsCloseFailed": {
+    "message": "설정 탭을 닫을 수 없습니다."
+  },
+  "settingsStoredInvalid": {
+    "message": "저장된 설정 중 일부가 잘못되었습니다. 확인 후 다시 적용하세요."
+  },
+  "destinationError": {
+    "message": "게시 사이트 $NUMBER$: $DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "게시 사이트 ID를 확인하세요."
+  },
+  "invalidDestinationOrder": {
+    "message": "표시 순서에 0 이상의 정수를 입력하세요."
+  },
+  "invalidDestinationTitle": {
+    "message": "버튼 이름을 입력하세요."
+  },
+  "invalidDestinationUrl": {
+    "message": "글 작성용 HTTP 또는 HTTPS 주소 전체를 입력하세요."
+  },
+  "invalidDestinationFormat": {
+    "message": "표 형식을 확인하세요."
+  },
+  "invalidDestinationVisibility": {
+    "message": "버튼 표시 설정을 확인하세요."
+  },
+  "invalidDestinationColor": {
+    "message": "#008000과 같은 버튼 색상 코드를 입력하세요."
+  },
+  "destinationsReadFailed": {
+    "message": "게시 사이트 목록을 불러올 수 없습니다."
+  },
+  "duplicateDestinationId": {
+    "message": "이미 사용 중인 게시 사이트 ID입니다."
+  },
+  "defaultNoteDestination": {
+    "message": "note에서 글 작성"
+  },
+  "defaultCivitaiDestination": {
+    "message": "Civitai에서 글 작성"
+  }
+}

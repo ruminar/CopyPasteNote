@@ -273,14 +273,14 @@ export function convertMarkdown(source, { tableFormat = 'code-block' } = {}) {
           const display = removeChatGptSource(url) ? updateUrlLabel(label, originalHref, url) : label;
           return { html: `<a href="${escape(url.href)}">${display.html}</a>`, plain: display.plain };
         }
-        warnings.add('相対リンクや許可されていないリンクを文字列で残しました。');
+        warnings.add('warningUnsafeLink');
         return asText(`${label.plain} (${token.href})`);
       }
       case 'image':
-        warnings.add('画像の代替テキストとURLを残しました。');
+        warnings.add('warningImage');
         return asText(`${token.text ? `${token.text} ` : ''}(${token.href})`);
       case 'html':
-        warnings.add('生HTMLを文字列として表示しています。');
+        warnings.add('warningRawHtml');
         return asText(token.raw);
       default: return asText(token.raw ?? token.text ?? '');
     }

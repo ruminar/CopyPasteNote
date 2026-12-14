@@ -1,33 +1,33 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>コピペnote</title>
+<title data-i18n="extensionName">CopyPasteNote</title>
 <link rel="icon" type="image/png" href="icons/icon32.png">
 <link rel="stylesheet" href="ui.css">
 <body class="converter">
-<header><h1>コピペnote</h1><a class="button" href="options.html" target="_blank" rel="noopener">設定</a></header>
+<header><h1 data-i18n="extensionName"></h1><a class="button" href="options.html" target="_blank" rel="noopener" data-i18n="settingsTitle"></a></header>
 <main>
   <div class="workspace">
-    <section class="pane"><label for="source">Markdown原文</label><textarea id="source" placeholder="Markdownを入力、または Ctrl+V で貼り付け" spellcheck="false" autofocus></textarea></section>
-    <section class="pane"><h2 id="preview-label">変換結果</h2><div id="preview" class="preview" role="region" aria-labelledby="preview-label" tabindex="0"></div></section>
+    <section class="pane"><label for="source" data-i18n="sourceLabel"></label><textarea id="source" data-i18n-placeholder="sourcePlaceholder" spellcheck="false" autofocus></textarea></section>
+    <section class="pane"><h2 id="preview-label" data-i18n="previewLabel"></h2><div id="preview" class="preview" role="region" aria-labelledby="preview-label" tabindex="0"></div></section>
   </div>
   <div class="converter-actions">
     <div class="actions source-actions">
-      <button id="clear">クリア</button>
-      <label class="table-format" for="copyTableFormat">表形式
+      <button id="clear" data-i18n="clearButton"></button>
+      <label class="table-format" for="copyTableFormat"><span data-i18n="tableFormatLabel"></span>
         <select id="copyTableFormat" disabled>
-          <option value="code-block">コードブロック</option>
-          <option value="html-table">HTMLテーブル</option>
+          <option value="code-block" data-i18n="tableCodeBlock"></option>
+          <option value="html-table" data-i18n="tableHtml"></option>
         </select>
       </label>
     </div>
     <div class="actions result-actions">
-      <button id="copy" disabled>変換結果をコピー</button>
+      <button id="copy" disabled data-i18n="copyButton"></button>
       <div id="destinations"></div>
     </div>
   </div>
-  <footer><span id="count">0文字</span><span id="status" role="status"></span><span id="warnings"></span></footer>
+  <footer><span id="count"></span><span id="status" role="status"></span><span id="warnings"></span></footer>
 </main>
 <script type="module" src="converter.js"></script>
 </body>

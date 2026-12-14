@@ -1,0 +1,214 @@
+{
+  "locale": {
+    "message": "fr"
+  },
+  "extensionName": {
+    "message": "CopyPasteNote"
+  },
+  "extensionDescription": {
+    "message": "Convertissez du Markdown en texte enrichi, copiez le résultat et ouvrez vos sites de publication."
+  },
+  "actionTitle": {
+    "message": "Ouvrir CopyPasteNote"
+  },
+  "settingsTitle": {
+    "message": "Paramètres"
+  },
+  "settingsHeading": {
+    "message": "Paramètres de CopyPasteNote"
+  },
+  "versionLabel": {
+    "message": "Version"
+  },
+  "sourceLabel": {
+    "message": "Texte Markdown"
+  },
+  "sourcePlaceholder": {
+    "message": "Saisissez du Markdown ou collez avec Ctrl+V"
+  },
+  "previewLabel": {
+    "message": "Aperçu"
+  },
+  "clearButton": {
+    "message": "Effacer"
+  },
+  "tableFormatLabel": {
+    "message": "Format des tableaux"
+  },
+  "tableCodeBlock": {
+    "message": "Bloc de code"
+  },
+  "tableHtml": {
+    "message": "Tableau HTML"
+  },
+  "copyButton": {
+    "message": "Copier le résultat"
+  },
+  "characterCount": {
+    "message": "Caractères : $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "sourceTooLong": {
+    "message": "Le texte source dépasse la limite de caractères."
+  },
+  "conversionFailed": {
+    "message": "Impossible de convertir le Markdown."
+  },
+  "richCopied": {
+    "message": "Texte enrichi copié."
+  },
+  "richCopyFallback": {
+    "message": "Impossible de copier le texte enrichi. Copier en texte brut ?"
+  },
+  "richCopyFailed": {
+    "message": "Impossible de copier le texte enrichi."
+  },
+  "plainCopied": {
+    "message": "Texte brut copié."
+  },
+  "clipboardFailed": {
+    "message": "Impossible d’écrire dans le presse-papiers."
+  },
+  "invalidLaunchSource": {
+    "message": "Vérifiez le texte à publier."
+  },
+  "invalidLaunchUrl": {
+    "message": "Vérifiez l’URL de création d’articles du site."
+  },
+  "noCopyContent": {
+    "message": "Aucun contenu converti à copier."
+  },
+  "launchDone": {
+    "message": "Résultat copié. Collez-le dans l’éditeur de l’article."
+  },
+  "launchOpenFailed": {
+    "message": "Résultat copié, mais impossible d’ouvrir l’onglet du site de publication."
+  },
+  "tableFormatSaveFailed": {
+    "message": "Impossible d’enregistrer le format des tableaux pour les nouveaux onglets de conversion."
+  },
+  "settingsReadFailed": {
+    "message": "Impossible de charger les paramètres enregistrés."
+  },
+  "warningUnsafeLink": {
+    "message": "Les liens relatifs ou non pris en charge sont affichés sous forme de texte."
+  },
+  "warningImage": {
+    "message": "Les images sont représentées par leur texte de remplacement et leur URL."
+  },
+  "warningRawHtml": {
+    "message": "Le code HTML brut est affiché sous forme de texte."
+  },
+  "destinationsHeading": {
+    "message": "Sites de publication"
+  },
+  "destinationAdd": {
+    "message": "Ajouter un site"
+  },
+  "settingsApply": {
+    "message": "Appliquer les paramètres"
+  },
+  "settingsClose": {
+    "message": "Fermer"
+  },
+  "destinationTitle": {
+    "message": "Libellé du bouton"
+  },
+  "destinationUrl": {
+    "message": "URL de création d’articles"
+  },
+  "destinationColor": {
+    "message": "Couleur du bouton"
+  },
+  "destinationColorPlaceholder": {
+    "message": "Exemple : #008000 (vide : couleur d’arrière-plan)"
+  },
+  "destinationOrder": {
+    "message": "Ordre d’affichage"
+  },
+  "destinationVisible": {
+    "message": "Afficher sur l’écran principal"
+  },
+  "destinationRemove": {
+    "message": "Supprimer"
+  },
+  "destinationLegend": {
+    "message": "Site $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "destinationRemoveLabel": {
+    "message": "Supprimer le site $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "settingsInvalidInput": {
+    "message": "Vérifiez les champs signalés."
+  },
+  "settingsApplyFailed": {
+    "message": "Impossible d’appliquer les paramètres."
+  },
+  "settingsApplied": {
+    "message": "Paramètres appliqués."
+  },
+  "settingsCloseFailed": {
+    "message": "Impossible de fermer l’onglet des paramètres."
+  },
+  "settingsStoredInvalid": {
+    "message": "Certains paramètres enregistrés sont incorrects. Vérifiez-les puis appliquez les changements."
+  },
+  "destinationError": {
+    "message": "Site $NUMBER$ : $DETAIL$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "invalidDestinationId": {
+    "message": "Vérifiez l’identifiant du site."
+  },
+  "invalidDestinationOrder": {
+    "message": "Saisissez un entier positif ou nul pour l’ordre d’affichage."
+  },
+  "invalidDestinationTitle": {
+    "message": "Saisissez le libellé du bouton."
+  },
+  "invalidDestinationUrl": {
+    "message": "Saisissez une URL HTTP ou HTTPS complète pour la création d’articles."
+  },
+  "invalidDestinationFormat": {
+    "message": "Vérifiez le format des tableaux."
+  },
+  "invalidDestinationVisibility": {
+    "message": "Vérifiez le paramètre d’affichage du bouton."
+  },
+  "invalidDestinationColor": {
+    "message": "Saisissez une couleur de bouton, par exemple #008000."
+  },
+  "destinationsReadFailed": {
+    "message": "Impossible de charger la liste des sites."
+  },
+  "duplicateDestinationId": {
+    "message": "Cet identifiant de site est déjà utilisé."
+  },
+  "defaultNoteDestination": {
+    "message": "Créer un article sur note"
+  },
+  "defaultCivitaiDestination": {
+    "message": "Créer un article sur Civitai"
+  }
+}
